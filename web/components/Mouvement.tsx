@@ -1,11 +1,22 @@
 "use client";
-import { MotionConfig, motion, useInView, useMotionValueEvent, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { MotionConfig, motion, useInView } from "motion/react";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { lisse } from "@/lib/defilement";
+import { defil, hauteur, lisse, part, sortie } from "@/lib/defilement";
 import { SIGNATURE } from "@/lib/etoile";
 
 export default function Mouvement({ children }: { children: ReactNode }) {
   return <MotionConfig reducedMotion="user">{children}</MotionConfig>;
+}
+
+/** Appelle `f` à chaque image du défilement ; une seule fois, avec `calme` à vrai, si les animations sont réduites. */
+export function useDefile(f: (dt: number, calme: boolean) => void) {
+  const r = useRef(f);
+  useEffect(() => { r.current = f; });
+  useEffect(() => {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { r.current(0, true); return; }
+    const g = (dt: number) => r.current(dt, false);
+    defil.scenes.add(g); return () => { defil.scenes.delete(g); };
+  }, []);
 }
 
 /** Vrai dès que le chapitre a assez remplacé le précédent pour que son contenu entre en scène. */
@@ -19,25 +30,22 @@ export function useVu(ref: RefObject<Element | null>, amount: number) {
  * Un chapitre n'a ni fond ni bord. Pendant le passage au suivant, les deux restent presque en place :
  * l'un grandit et s'efface, l'autre arrive de plus loin. On avance dans la page au lieu de la faire défiler.
  */
-export function Chapitre({ id, className = "", premier = false, balise = "section", children }: { id: string; className?: string; premier?: boolean; balise?: "section" | "footer"; children: ReactNode }) {
-  const ref = useRef<HTMLElement>(null), calme = useReducedMotion(), [pret, setPret] = useState(premier);
-  const { scrollYProgress: entree } = useScroll({ target: ref, offset: ["start end", "start start"] });
-  const { scrollYProgress: sortie } = useScroll({ target: ref, offset: ["end end", "end start"] });
-  const e = () => (premier || calme ? 1 : entree.get()), s = () => (calme || balise === "footer" ? 0 : sortie.get());
-  const tenir = () => (typeof window === "undefined" ? 0 : innerHeight * 0.62);
-  const y = useTransform(() => { const a = e(), b = s(); return (b - (1 - a)) * tenir(); });
-  const scale = useTransform(() => { const a = e(), b = s(); return b > 0 ? 1 + b * 0.16 : 1 - (1 - a) * 0.14; });
-  const opacity = useTransform(() => { const a = e(), b = s(); return Math.min(lisse(0.42, 0.8, a), 1 - lisse(0.1, 0.52, b)); });
-  const transformOrigin = useTransform(() => { const b = s(); e(); return b > 0 ? "50% calc(100% - 50svh)" : "50% 50svh"; });
-  const pointerEvents = useTransform(() => (opacity.get() > 0.5 ? "auto" : "none"));
-  useMotionValueEvent(entree, "change", (v) => { if (v > 0.58) setPret(true); });
-  useEffect(() => { if (calme || entree.get() > 0.58) setPret(true); }, [calme, entree]);
+export function Chapitre({ id, className = "", premier = false, balise = "section", arrivee = 0.42, children }: { id: string; className?: string; premier?: boolean; balise?: "section" | "footer"; /** moment où le contenu commence à apparaître */ arrivee?: number; children: ReactNode }) {
+  const plan = useRef<HTMLDivElement>(null), [pret, setPret] = useState(premier);
+  useDefile((_, calme) => {
+    const el = plan.current; if (!el) return;
+    const a = premier || calme ? 1 : part(id), b = calme || balise === "footer" ? 0 : sortie(id), cle = `${a} ${b}`;
+    if (a > 0.58) setPret(true);
+    if (el.dataset.cle === cle) return; // immobile ou hors écran : rien à écrire
+    el.dataset.cle = cle;
+    const H = innerHeight, s = b > 0 ? 1 + b * 0.16 : 1 - (1 - a) * 0.14, pivot = b > 0 ? hauteur(id) - H / 2 : H / 2, o = Math.min(lisse(arrivee, Math.min(0.97, arrivee + 0.38), a), 1 - lisse(0.1, 0.52, b));
+    el.style.transform = s === 1 ? "none" : `translate3d(0,${((b - (1 - a)) * H * 0.62 + pivot * (1 - s)).toFixed(2)}px,0) scale(${s.toFixed(5)})`;
+    el.style.opacity = String(o); el.style.pointerEvents = o > 0.5 ? "auto" : "none";
+  });
   const Balise = balise;
   return (
     <Pret value={pret}>
-      <Balise id={id} ref={ref as RefObject<HTMLElement & HTMLDivElement>} className={className}>
-        <motion.div className="plan" style={{ y, scale, opacity, transformOrigin, pointerEvents }}>{children}</motion.div>
-      </Balise>
+      <Balise id={id} className={className}><div ref={plan} className="plan" style={premier ? undefined : { opacity: 0 }}>{children}</div></Balise>
     </Pret>
   );
 }

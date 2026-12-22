@@ -1,9 +1,10 @@
 "use client";
 import { useEffect, useRef } from "react";
 import {
-  BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, PerspectiveCamera, Plane, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DoubleSide, Mesh, PerspectiveCamera, Plane, PlaneGeometry, Raycaster, Scene, ShaderMaterial, Vector2, Vector3, WebGLRenderer,
 } from "three";
-import { borne, lisse } from "@/lib/defilement";
+import { borne, defil, lisse, part as entreeDe } from "@/lib/defilement";
+import { etatFond, rayon, tour as tourner } from "@/lib/fond";
 import motif from "@/lib/motif.json";
 import { creerMosaique } from "@/lib/mosaique3d";
 import { pluie, poser } from "@/lib/son";
@@ -81,6 +82,18 @@ void main(){
   gl_FragColor = vec4(pow(col, vec3(1./2.2)), 1.);
 }`;
 
+/* Le fond : trois étoiles emboîtées qui s'ouvrent depuis le centre de l'écran. */
+const FOND = /* glsl */ `
+precision highp float;
+uniform vec3 uSol, uVers; uniform vec3 uR, uA; uniform vec2 uEcran; varying vec2 vP;
+float etoile(vec2 p, float a){ float c=cos(a), s=sin(a); p=abs(mat2(c,-s,s,c)*p); return min(p.x+p.y, max(p.x,p.y)*1.41421); }
+void main(){ vec3 c=uSol; vec2 p=vP*uEcran*.5;
+  c=mix(c, vec3(.898,.627,.141), step(.5,uR.x)*clamp((uR.x-etoile(p,uA.x))*.75+.5,0.,1.));
+  c=mix(c, vec3(.361,.769,.745), step(.5,uR.y)*clamp((uR.y-etoile(p,uA.y))*.75+.5,0.,1.));
+  c=mix(c, uVers, step(.5,uR.z)*clamp((uR.z-etoile(p,uA.z))*.75+.5,0.,1.));
+  gl_FragColor=vec4(c,1.); }`;
+const brut = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number];
+
 const lin = (hex: string) => new Color(hex); // three convertit en linéaire
 const C = {
   blanc: lin("#f3f7f5"), ivoire: lin("#e3ece9"), cobalt: lin("#1f49c4"), nuit: lin("#0b1440"),
@@ -94,7 +107,9 @@ function alea(graine: number) {
 
 /** Construit toutes les tesselles dans une seule géométrie : un seul appel de dessin. */
 function construire(largeur: number, hauteur: number) {
-  const voy: number[] = [], pos: number[] = [], nor: number[] = [], cen: number[] = [], has: number[] = [], cou: number[] = [], seu: number[] = [], lib: number[] = [], fla: number[] = [];
+  // deux paquets : les voyageuses d'abord, pour pouvoir ne dessiner qu'elles
+  const paquet = () => ({ voy: [] as number[], pos: [] as number[], nor: [] as number[], cen: [] as number[], has: [] as number[], cou: [] as number[], seu: [] as number[], lib: [] as number[], fla: [] as number[] });
+  const errent = paquet(), restent = paquet();
   const rnd = alea(4242);
   const L = motif.maille * ECHELLE;
   const paysage = largeur / hauteur > 0.95;
@@ -122,6 +137,7 @@ function construire(largeur: number, hauteur: number) {
       const joint = t.t === "eclat" ? 0.86 : 0.965, haut = joint - (t.t === "eclat" ? 0.12 : 0.045);
       const P = t.p.map(([a, b]) => [a * ECHELLE, b * ECHELLE]);
       const voyage = !libre && t.t !== "eclat" && rnd() < 0.026 ? ++voyageuses : 0;
+      const { voy, pos, nor, cen, has, cou, seu, lib, fla } = voyage ? errent : restent;
       const pousser = (v: number[][], no: number[], flanc: number) => {
         for (const s of v) {
           pos.push(s[0], s[1], s[2]); nor.push(no[0], no[1], no[2]); cen.push(x, y); has.push(...h);
@@ -143,12 +159,12 @@ function construire(largeur: number, hauteur: number) {
       n++;
     }
   }
-  for (let i = 0; i < voy.length; i++) voy[i] /= voyageuses;
+  errent.voy = errent.voy.map((v) => v / voyageuses);
   const g = new BufferGeometry();
-  const att = (nom: string, d: number[], k: number) => g.setAttribute(nom, new BufferAttribute(new Float32Array(d), k));
-  att("position", pos, 3); att("normal", nor, 3); att("aCentre", cen, 2); att("aHasard", has, 4); att("aCouleur", cou, 3);
-  att("aSeuil", seu, 1); att("aLibre", lib, 1); att("aFlanc", fla, 1); att("aVoyage", voy, 1);
-  return { g, n };
+  const att = (nom: string, c: keyof typeof errent, k: number) => { const d = new Float32Array(errent[c].length + restent[c].length); d.set(errent[c]); d.set(restent[c], errent[c].length); g.setAttribute(nom, new BufferAttribute(d, k)); };
+  att("position", "pos", 3); att("normal", "nor", 3); att("aCentre", "cen", 2); att("aHasard", "has", 4); att("aCouleur", "cou", 3);
+  att("aSeuil", "seu", 1); att("aLibre", "lib", 1); att("aFlanc", "fla", 1); att("aVoyage", "voy", 1);
+  return { g, n, errantes: errent.voy.length };
 }
 
 export default function MurZellige() {
@@ -158,15 +174,26 @@ export default function MurZellige() {
     let rendu: WebGLRenderer;
     try { rendu = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { document.documentElement.classList.add("sans-mosaique"); return; }
     const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    rendu.setPixelRatio(Math.min(devicePixelRatio, 1.75));
+    let finesse = Math.min(devicePixelRatio, 1.6);
+    rendu.setPixelRatio(finesse);
     el.appendChild(rendu.domElement);
     const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.1, 60);
     const uniforms = { uPose: { value: calme ? 1 : 0 }, uTemps: { value: 0 }, uForce: { value: 0 }, uPaysage: { value: 1 }, uVoyage: { value: 0 }, uDefile: { value: 0 }, uFini: { value: 0 }, uRonde: { value: 0 }, uDemi: { value: new Vector2(6, 3.4) }, uOndes: { value: [new Vector3(0, 0, -1), new Vector3(0, 0, -1), new Vector3(0, 0, -1)] }, uSouris: { value: new Vector2(3, 0) } };
     const mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, side: DoubleSide });
-    let mur: Mesh | null = null, ratio = 0, tesselles = 0, posees = 0;
+    let mur: Mesh | null = null, ratio = 0, tesselles = 0, posees = 0, errantes = 0;
     const mosaique = calme ? null : creerMosaique(rendu, innerWidth < 760);
 
-    const dessiner = () => rendu.render(scene, cam);
+    const uf = { uSol: { value: new Vector3() }, uVers: { value: new Vector3() }, uR: { value: new Vector3() }, uA: { value: new Vector3() }, uEcran: { value: new Vector2() } };
+    const toile = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ vertexShader: "varying vec2 vP; void main(){ vP=position.xy; gl_Position=vec4(position.xy,0.,1.); }", fragmentShader: FOND, uniforms: uf, depthTest: false, depthWrite: false }));
+    toile.frustumCulled = false; toile.renderOrder = -1; if (!calme) scene.add(toile);
+    const dessiner = () => {
+      if (!calme) {
+        const { sol, vers, u } = etatFond(), w = innerWidth, h = innerHeight;
+        uf.uSol.value.set(...brut(sol)); if (vers) uf.uVers.value.set(...brut(vers));
+        uf.uR.value.set(rayon(w, h, u[0]), rayon(w, h, u[1]), rayon(w, h, u[2])); uf.uA.value.set(tourner(u[0]), tourner(u[1]), tourner(u[2])); uf.uEcran.value.set(w, h);
+      }
+      rendu.render(scene, cam);
+    };
     const tailler = () => {
       const w = el.clientWidth, h = el.clientHeight;
       if (!w || !h) return;
@@ -178,8 +205,8 @@ export default function MurZellige() {
         const H = 2 * DISTANCE * Math.tan((FOV * Math.PI) / 360);
         uniforms.uDemi.value.set((H * ratio) / 2, H / 2);
         if (mur) { mur.geometry.dispose(); scene.remove(mur); }
-        const { g, n } = construire(H * ratio * 1.12, H * 1.2);
-        el.dataset.tesselles = String(n); tesselles = n;
+        const { g, n, errantes: e } = construire(H * ratio * 1.12, H * 1.2);
+        el.dataset.tesselles = String(n); tesselles = n; errantes = e;
         mur = new Mesh(g, mat); mur.frustumCulled = false; scene.add(mur);
       }
       dessiner();
@@ -203,17 +230,15 @@ export default function MurZellige() {
     };
     const partir = () => { force = 0; cible.set(0, 0); };
 
-    const visite = () => {
-      const pied = document.getElementById("equipe");
-      return { part: borne(scrollY / innerHeight), fin: pied ? borne(1 - pied.getBoundingClientRect().top / innerHeight) : 0 };
-    };
+    const visite = () => ({ part: borne((defil.lenis ? defil.y : scrollY) / innerHeight), fin: entreeDe("equipe") });
     // sans animation, le mur se montre seulement au début et à la fin
     const montrer = () => { const { part, fin } = visite(); el.style.visibility = part < 0.5 || fin > 0.5 ? "visible" : "hidden"; };
     if (calme) { montrer(); addEventListener("scroll", montrer, { passive: true }); }
-    let id = 0, avant = 0, debut = 0;
+    let avant = 0, debut = 0, lentes = 0, vues = 0;
     const boucle = (ms: number) => {
-      id = requestAnimationFrame(boucle);
-      const dt = Math.min(0.05, (ms - avant) / 1000); avant = ms;
+      const reel = ms - avant, dt = Math.min(0.05, reel / 1000); avant = ms;
+      // machine à la peine : on baisse un peu la finesse du dessin plutôt que la fluidité
+      if (reel < 200 && ms - debut > 1500) { vues++; if (reel > 21) lentes++; if (vues >= 50) { if (lentes > 20 && finesse > 0.8) { finesse = Math.max(0.8, finesse * 0.8); rendu.setPixelRatio(finesse); } vues = lentes = 0; } }
       if (!debut) debut = ms;
       const k = 1 - Math.exp(-dt * 5);
       uniforms.uTemps.value += dt;
@@ -229,10 +254,10 @@ export default function MurZellige() {
       uniforms.uVoyage.value = Math.min(lisse(0.1, 0.9, part), 1 - lisse(0.12, 0.72, fin));
       // entre deux chapitres de même couleur, les voyageuses se rassemblent en étoile puis repartent
       let ronde = 0;
-      for (const c of ["donnees", "lora", "limites"]) { const p = borne(1 - (document.getElementById(c)?.getBoundingClientRect().top ?? 1e5) / innerHeight); ronde = Math.max(ronde, Math.min(lisse(0.12, 0.46, p), 1 - lisse(0.54, 0.9, p))); }
+      for (const c of ["donnees", "lora", "limites"]) { const p = entreeDe(c); ronde = Math.max(ronde, Math.min(lisse(0.12, 0.46, p), 1 - lisse(0.54, 0.9, p))); }
       uniforms.uRonde.value += (ronde - uniforms.uRonde.value) * (1 - Math.exp(-dt * 14));
       uniforms.uFini.value = lisse(0.4, 1, fin);
-      const defile = (scrollY / innerHeight) * 2.6;
+      const defile = (defil.y / innerHeight) * 2.6;
       uniforms.uDefile.value += (defile - uniforms.uDefile.value) * (1 - Math.exp(-dt * 7));
       uniforms.uForce.value += (force * (1 - uniforms.uVoyage.value) - uniforms.uForce.value) * k;
       regard.lerp(cible, k * 0.5);
@@ -242,21 +267,21 @@ export default function MurZellige() {
         ray.setFromCamera(ptr, cam);
         if (ray.ray.intersectPlane(sol, pt)) uniforms.uSouris.value.lerp(new Vector2(pt.x, pt.y), Math.min(1, k * 2.4));
       }
+      // pendant la visite, seules les voyageuses sont dessinées
+      mur?.geometry.setDrawRange(0, uniforms.uVoyage.value >= 0.86 ? errantes : Infinity);
       dessiner();
       mosaique?.dessiner(dt);
     };
-    const lancer = () => { cancelAnimationFrame(id); if (!calme && !document.hidden) { avant = performance.now(); id = requestAnimationFrame(boucle); } };
+    if (!calme) defil.apres.add(boucle);
 
     cam.position.set(0.9, -2.1, DISTANCE - 0.3); cam.lookAt(0, 0, 0);
-    const ro = new ResizeObserver(tailler); ro.observe(el); tailler(); lancer();
-    document.addEventListener("visibilitychange", lancer);
+    const ro = new ResizeObserver(tailler); ro.observe(el); tailler();
     addEventListener("pointermove", bouger, { passive: true });
     document.documentElement.addEventListener("pointerleave", partir);
     addEventListener("pointerdown", toucher);
     return () => {
-      cancelAnimationFrame(id); ro.disconnect();
+      defil.apres.delete(boucle); ro.disconnect(); toile.geometry.dispose(); toile.material.dispose();
       removeEventListener("scroll", montrer);
-      document.removeEventListener("visibilitychange", lancer);
       removeEventListener("pointermove", bouger); removeEventListener("pointerdown", toucher); document.documentElement.removeEventListener("pointerleave", partir);
       mosaique?.detruire(); mur?.geometry.dispose(); mat.dispose(); rendu.dispose(); rendu.domElement.remove();
     };

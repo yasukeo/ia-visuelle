@@ -64,7 +64,7 @@ export default function Atelier() {
   const dire = (i: number) => (mode === "intensite" ? fr(crans[i], 2) : String(crans[i]));
 
   return (
-    <Chapitre id="atelier" className="nuit">
+    <Chapitre id="atelier" className="nuit" arrivee={0.6}>
       <div className="cadre" ref={boite}>
         <Titre>L&apos;atelier</Titre>
         <div className="etabli">

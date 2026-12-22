@@ -1,7 +1,7 @@
 import {
-  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Texture, Vector2, WebGLRenderer,
+  BufferAttribute, BufferGeometry, Color, DataTexture, DoubleSide, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, Scene, ShaderMaterial, Texture, Vector2, WebGLRenderer, WebGLRenderTarget,
 } from "three";
-import { borne, lisse } from "./defilement";
+import { borne, dansChapitre, lisse, part } from "./defilement";
 import { charger } from "./images";
 import motif from "./motif.json";
 import { mosaique } from "./mosaique";
@@ -110,7 +110,7 @@ export function creerMosaique(rendu: WebGLRenderer, etroit: boolean) {
   };
   const mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, side: DoubleSide, alphaToCoverage: true });
   const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.1, 60), mur = new Mesh(g, mat); mur.frustumCulled = false; scene.add(mur); cam.position.z = DISTANCE;
-  const html = document.documentElement, $ = (id: string) => document.getElementById(id), vue = document.querySelector<HTMLElement>("#atelier .vue")!;
+  const html = document.documentElement, vue = document.querySelector<HTMLElement>("#atelier .vue")!;
 
   const textures = new Map<string, Texture>();
   const texture = async (src: string) => {
@@ -119,6 +119,8 @@ export function creerMosaique(rendu: WebGLRenderer, etroit: boolean) {
     return t;
   };
 
+  // premier dessin hors écran, pour que l'arrivée du chapitre ne provoque aucun accroc
+  const chauffer = window.setTimeout(() => { if (vive) return; rendu.compile(scene, cam); const t = rendu.getRenderTarget(), c = new WebGLRenderTarget(4, 4); rendu.setRenderTarget(c); rendu.render(scene, cam); rendu.setRenderTarget(t); c.dispose(); }, 2600);
   let vive = false, demande = 0, force = 0, places = 0, dehors = true;
   const eveiller = (v: boolean) => { if (v !== vive) { vive = v; html.classList.toggle("mosaique-vive", v); } };
   const finir = () => { u.uA.value = u.uB.value; u.uT.value = -1; };
@@ -153,12 +155,10 @@ export function creerMosaique(rendu: WebGLRenderer, etroit: boolean) {
   return {
     n,
     dessiner(dt: number) {
-      const W = innerWidth, H = innerHeight, nais = $("naissance")!.getBoundingClientRect();
-      const part = (id: string) => borne(1 - $(id)!.getBoundingClientRect().top / H);
-      const a = borne(1 - nais.top / H), b = part("resultats");
+      const W = innerWidth, H = innerHeight, a = part("naissance"), b = part("resultats");
       dehors = a < 0.22 || b >= 0.98;
       if (dehors) { eveiller(false); force = 0; if (a < 0.22) u.uMont.value = u.uPort.value = u.uNet.value = places = 0; if (u.uT.value >= 0) finir(); return; }
-      const q = borne(-nais.top / (nais.height - H)), p = part("atelier"), k = 1 - Math.exp(-dt * 13);
+      const q = borne(dansChapitre("naissance") / (dansChapitre("naissance") - dansChapitre("atelier") - H)), p = part("atelier"), k = 1 - Math.exp(-dt * 13);
       u.uTemps.value += dt;
       u.uNaitre.value = lisse(0.26, 1, a);
       vers(u.uMont, borne((q - 0.05) / 0.36), k); vers(u.uPort, borne((q - 0.55) / 0.24), k); vers(u.uNet, borne((q - 0.77) / 0.19), k);
@@ -173,7 +173,7 @@ export function creerMosaique(rendu: WebGLRenderer, etroit: boolean) {
       const repos = p >= 0.998 && b < 0.004 && u.uT.value < 0 && force === 0 && u.uNet.value === 1;
       eveiller(!repos);
       if (repos) return;
-      const r = vue.getBoundingClientRect(), g0 = Math.min(H * 0.7, W * 0.88), v = lisse(0.06, 0.94, p);
+      const r = vue.getBoundingClientRect(), g0 = Math.min(H * 0.7, W * 0.88), v = lisse(0.03, 0.7, p);
       const cote = g0 + (r.width - g0) * v, cx = W / 2 + (r.left + r.width / 2 - W / 2) * v, cy = H * 0.455 + (r.top + r.height / 2 - H * 0.455) * v;
       const px = (2 * DEMI_H) / H;
       u.uS.value = cote * px; u.uC.value.set((cx - W / 2) * px, (H / 2 - cy) * px); u.uRayon.value = 24 / cote; u.uDemi.value.set((DEMI_H * W) / H, DEMI_H);
@@ -182,7 +182,7 @@ export function creerMosaique(rendu: WebGLRenderer, etroit: boolean) {
     },
     detruire() {
       if (mosaique.moteur?.montrer === montrer) mosaique.moteur = null;
-      eveiller(false); removeEventListener("pointermove", bouger); vue.removeEventListener("click", toucher);
+      clearTimeout(chauffer); eveiller(false); removeEventListener("pointermove", bouger); vue.removeEventListener("click", toucher);
       textures.forEach((t) => t.dispose()); vide.dispose(); g.dispose(); mat.dispose();
     },
   };
