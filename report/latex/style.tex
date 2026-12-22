@@ -1,0 +1,105 @@
+% Identité graphique du rapport
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage[sfdefault,book,lining]{FiraSans}
+\usepackage[scale=0.92]{FiraMono}
+\usepackage{microtype}
+\usepackage[a4paper,left=2.1cm,right=2.1cm,top=2.3cm,bottom=2.1cm,headheight=14pt,footskip=26pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,tabularx,array,caption,enumitem,float,multicol}
+\usepackage[table]{xcolor}
+\usepackage{fontawesome5,pgfplots,fancyhdr,titlesec,titletoc}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+\pgfplotsset{compat=1.18}
+
+% Couleurs prises dans le zellige : bleu de Fès, ocre, vert
+\definecolor{nuit}{HTML}{0E2F5E}
+\definecolor{bleu}{HTML}{257DE0}
+\definecolor{ciel}{HTML}{EEF4FB}
+\definecolor{ocre}{HTML}{D9822B}
+\definecolor{sable}{HTML}{FCF3E8}
+\definecolor{vert}{HTML}{0B8A6F}
+\definecolor{texte}{HTML}{22303F}
+\definecolor{gris}{HTML}{66727F}
+\definecolor{trait}{HTML}{D5DEE8}
+\definecolor{rang4}{HTML}{84B9F3}
+\definecolor{rang16}{HTML}{257DE0}
+\definecolor{rang64}{HTML}{0E3D7E}
+\color{texte}
+% chiffres des formules et des axes dans la police du texte
+\DeclareSymbolFont{chiffres}{T1}{FiraSans-LF}{m}{n}
+\makeatletter\@tfor\x:=0123456789\do{\expandafter\DeclareMathSymbol\expandafter{\x}{\mathalpha}{chiffres}{\expandafter`\x}}\makeatother
+
+\graphicspath{{figures/}{./}}
+\setlength{\intextsep}{10pt plus 3pt minus 3pt}
+\setlength{\parindent}{0pt}\setlength{\parskip}{6pt plus 1pt}
+\linespread{1.08}
+\setlist{itemsep=3pt,topsep=2pt,parsep=0pt,leftmargin=1.3em}
+\frenchsetup{StandardLists=true}
+\setlist[itemize]{label=\textcolor{ocre}{\rule[0.18ex]{0.9ex}{0.9ex}}}
+\captionsetup{font={small,color=gris},labelfont={bf,color=nuit},labelsep=period,skip=6pt}
+
+% --- Titres : chaque section commence une page
+\newcommand{\bandeau}[2]{%
+  \begin{tikzpicture}
+    \useasboundingbox (0,0) rectangle (\textwidth,1.5);
+    \ifx&#1&\node[anchor=base west,inner sep=0,font=\fontsize{23}{26}\selectfont\bfseries,text=nuit] at (0,0.56) {#2};
+    \else
+      \fill[nuit,rounded corners=2pt] (0,0.25) rectangle (1.2,1.45);
+      \node[font=\fontsize{21}{21}\selectfont\bfseries,text=white] at (0.6,0.85) {#1};
+      \node[anchor=base west,inner sep=0,font=\fontsize{23}{26}\selectfont\bfseries,text=nuit] at (1.6,0.56) {#2};
+    \fi
+    \draw[ocre,line width=1.6pt] (0,0) -- (\textwidth,0);
+  \end{tikzpicture}}
+\newcommand{\sectionbreak}{\clearpage}
+\titleformat{\section}[block]{}{}{0pt}{\bandeau{\thesection}}
+\titleformat{name=\section,numberless}[block]{}{}{0pt}{\bandeau{}}
+\titlespacing*{\section}{0pt}{0pt}{12pt}
+\titleformat{\subsection}{\large\bfseries\color{nuit}}{\textcolor{ocre}{\thesubsection}}{0.6em}{}
+\titlespacing*{\subsection}{0pt}{12pt plus 2pt}{3pt}
+\titlecontents{section}[0pt]{\addvspace{9pt}\bfseries\color{nuit}}{\makebox[1.6em][l]{\textcolor{ocre}{\thecontentslabel}}}{}{\hfill\contentspage}[\vspace{1pt}{\color{trait}\hrule}\vspace{3pt}]
+\titlecontents{subsection}[1.6em]{\small\color{texte}}{\makebox[2.4em][l]{\color{gris}\thecontentslabel}}{}{\hfill\color{gris}\contentspage}[\vspace{1pt}]
+
+% --- En-tête et pied
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\lhead{\footnotesize\color{gris}Adapter un modèle texte-image avec LoRA}
+\rhead{\footnotesize\color{gris}\nouppercase{\leftmark}}
+\lfoot{\footnotesize\color{gris}Yasser Etebbai, Hatim Liq}
+\rfoot{\footnotesize\bfseries\color{nuit}\thepage}
+\renewcommand{\sectionmark}[1]{\markboth{#1}{}}
+
+% --- Encadrés, chiffres clés, vignettes
+\newtcolorbox{cle}[2][]{enhanced,colback=ciel,colframe=ciel,colupper=texte,arc=3pt,boxrule=0pt,left=10pt,right=10pt,top=7pt,bottom=7pt,
+  before upper={{\bfseries\color{nuit}#2}\par\vspace{-1pt}},before skip=9pt,after skip=9pt,parbox=false,#1}
+\newtcolorbox{vigilance}[2][]{enhanced,colback=sable,colframe=sable,colupper=texte,arc=3pt,boxrule=0pt,left=10pt,right=10pt,top=7pt,bottom=7pt,
+  before upper={{\bfseries\color{ocre!85!black}\faExclamationTriangle\enspace #2}\par\vspace{-1pt}},before skip=9pt,after skip=9pt,parbox=false,#1}
+\newcommand{\chiffre}[3][nuit]{\begin{tcolorbox}[enhanced,colback=#1,colframe=#1,arc=3pt,boxrule=0pt,left=9pt,right=6pt,top=8pt,bottom=8pt,
+  halign=flush left]{\fontsize{21}{23}\selectfont\bfseries\color{white}\strut #2}\par{\small\color{white}#3}\end{tcolorbox}}
+\newcommand{\vig}[2]{\begin{tikzpicture}\clip[rounded corners=2.5pt] (0,0) rectangle (#1,#1);
+  \node[inner sep=0,outer sep=0,anchor=south west] at (0,0) {\includegraphics[width=#1,height=#1]{#2}};\end{tikzpicture}}
+\newcommand{\vigm}[2]{\raisebox{-0.5\height}{\vig{#1}{#2}}}
+
+% --- Tableaux
+\renewcommand{\arraystretch}{1.32}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\arrayrulecolor{trait}
+\newcommand{\tete}{\rowcolor{nuit}}
+\newcommand{\tb}[1]{\textcolor{white}{\bfseries #1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% --- Schémas et courbes
+\tikzset{
+  bloc/.style={rounded corners=3pt,draw=none,fill=ciel,text=nuit,align=center,font=\small,inner sep=6pt},
+  gele/.style={bloc,fill=nuit!14},
+  appris/.style={bloc,fill=ocre,text=white},
+  fl/.style={-{Stealth[length=5pt]},line width=0.9pt,draw=gris},
+  note/.style={font=\footnotesize,text=gris,align=center}}
+\pgfplotsset{courbes/.style={width=8.1cm,height=5.8cm,axis lines=left,axis line style={-,trait!70!gris},
+  ymajorgrids,grid style={trait!60},tick style={draw=none},tick label style={font=\footnotesize,text=gris,/pgf/number format/use comma},
+  label style={font=\footnotesize,text=gris},title style={font=\small\bfseries,text=nuit},every axis plot/.append style={very thick,mark size=2pt},
+  legend style={draw=none,fill=none,font=\footnotesize},legend cell align=left}}

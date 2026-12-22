@@ -1,0 +1,484 @@
+% Compilation : latexmk -pdf rapport.tex   (figures : python preparer_figures.py)
+\documentclass[10.5pt,a4paper]{extarticle}
+\input{style.tex}
+\hypersetup{pdftitle={Adapter un modèle texte-image avec LoRA : le zellige marocain},pdfauthor={Yasser Etebbai, Hatim Liq}}
+\begin{document}
+
+% ------------------------------------------------------------------ Couverture
+\begin{titlepage}
+\begin{tikzpicture}[remember picture,overlay]
+  \node[anchor=north,inner sep=0] at (current page.north) {\includegraphics[width=\paperwidth]{couverture.jpg}};
+  \fill[nuit] ($(current page.north west)+(0,-14.4)$) rectangle (current page.south east);
+  \fill[ocre] ($(current page.north west)+(0,-14.4)$) rectangle ($(current page.north east)+(0,-14.58)$);
+  \node[anchor=north east,fill=white,rounded corners=3pt,inner sep=9pt] at ($(current page.north east)+(-1.6,-1.4)$) {\includegraphics[width=6.2cm]{logo_emsi.png}};
+  \begin{scope}[shift={($(current page.north west)+(2.1,-16)$)},white]
+    \node[anchor=north west,inner sep=0,font=\normalsize] at (0,0) {Rapport de projet, module IA générative visuelle};
+    \node[anchor=north west,inner sep=0,align=left,font=\fontsize{31}{37}\selectfont\bfseries] at (0,-1.05) {Adapter un modèle\\texte-image avec LoRA};
+    \node[anchor=north west,inner sep=0,font=\fontsize{15}{19}\selectfont,text=ocre!55!white] at (0,-4.15) {Application au zellige marocain, à partir de 42 photographies};
+    \draw[white!45!nuit,line width=0.5pt] (0,-6.1) -- (16.8,-6.1);
+    \node[anchor=north west,inner sep=0,align=left] at (0,-6.6) {\small\color{white!65!nuit}\strut Réalisé par\\[4pt]\large\bfseries Yasser Etebbai\\[2pt]\large\bfseries Hatim Liq};
+    \node[anchor=north west,inner sep=0,align=left] at (6.3,-6.6) {\small\color{white!65!nuit}\strut Encadré par\\[4pt]\large\bfseries Mohammed El Hassouni};
+    \node[anchor=north west,inner sep=0,align=left] at (13.0,-6.6) {\small\color{white!65!nuit}\strut Classe\\[4pt]\large\bfseries 5IASD3\\[2pt]\large 2026--2027};
+  \end{scope}
+  \node[anchor=south west,font=\scriptsize,text=white!50!nuit] at ($(current page.south west)+(2,0.8)$) {Photographie de couverture : Carlos ZGZ, Wikimedia Commons, CC0};
+\end{tikzpicture}
+\end{titlepage}
+
+% ------------------------------------------------------------------ Résumé
+\section*{Résumé}\markboth{Résumé}{}
+Les modèles texte-image généralistes restituent mal les styles visuels peu présents dans leurs données. Nous adaptons Stable Diffusion v1.5 au zellige marocain par LoRA, avec 42 photographies libres de droits. Trois rangs et quatre durées d'entraînement sont comparés selon le respect du texte, la proximité à des images de test, la diversité, la mémorisation et le coût.
+
+\medskip
+\begin{tcbraster}[raster columns=3,raster equal height,raster column skip=8pt]
+\chiffre{97 s}{pour entraîner la LoRA retenue (rang 64, 500 pas) sur un GPU L4}
+\chiffre[bleu!85!black]{28,8 {\large\faArrowRight} 31,3}{score CLIP sur des objets absents des données}
+\chiffre[vert!90!black]{4,8 Go}{de mémoire GPU au plus à l'entraînement, pour 12 Go autorisés}
+\end{tcbraster}
+\medskip
+
+\begin{figure}[H]\centering
+\begin{tabular}{@{}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}l@{}}
+\vig{3.95cm}{03_avant_apres_00}&\vig{3.95cm}{03_avant_apres_01}&\vig{3.95cm}{03_avant_apres_02}&\vig{3.95cm}{03_avant_apres_03}&\raisebox{1.95cm}{\rotatebox{90}{\makebox[0pt]{\small\bfseries\color{gris}Sans LoRA}}}\\[3pt]
+\vig{3.95cm}{03_avant_apres_10}&\vig{3.95cm}{03_avant_apres_11}&\vig{3.95cm}{03_avant_apres_12}&\vig{3.95cm}{03_avant_apres_13}&\raisebox{1.95cm}{\rotatebox{90}{\makebox[0pt]{\small\bfseries\color{ocre}Avec LoRA}}}\\
+\small Rosace&\small Fontaine murale&\small Théière&\small Guitare&
+\end{tabular}
+\caption{Même prompt et même graine, sans et avec notre première LoRA (rang 8, 500 pas).}\label{fig:avant}
+\end{figure}
+
+\begin{cle}{Ce qu'il faut retenir}
+\begin{itemize}
+\item \textbf{500 à 1000 pas suffisent.} Au-delà, la perte remonte sur les images de test.
+\item \textbf{Le rang agit surtout sur la taille du fichier} (3 à 51 Mo) et sur la vitesse du surapprentissage.
+\item \textbf{Le prix à payer est la diversité}, qui passe de 0,43 à 0,28 avec la LoRA retenue.
+\end{itemize}
+\end{cle}
+{\small\color{gris}\textbf{Mots-clés :} diffusion latente, LoRA, génération texte-image, surapprentissage, zellige.}
+
+\tableofcontents
+
+% ------------------------------------------------------------------ 1
+\clearpage
+\section{Introduction}
+\subsection{Contexte}
+Le zellige est une mosaïque de tesselles d'argile émaillée, taillées à la main et assemblées en motifs géométriques. Interrogé sur ce sujet, Stable Diffusion v1.5 dessine un décor coloré, mais sans tesselles nettes ni joints (figure~\ref{fig:probleme}). Réentraîner ses 860~millions de paramètres est hors de portée avec quelques dizaines d'images et un seul GPU. LoRA~\cite{lora} contourne l'obstacle : le modèle reste gelé et l'on n'apprend qu'une correction de faible dimension.
+
+\begin{figure}[H]\centering
+\begin{tabular}{@{}c@{\hspace{10pt}}c@{\hspace{10pt}}c@{}}
+\vig{5cm}{train_12}&\vig{5cm}{05_intensite_00}&\vig{5cm}{05_intensite_04}\\
+\small Vrai zellige (photographie)&\small Stable Diffusion v1.5&\small Avec la LoRA retenue
+\end{tabular}
+\caption{Le problème : le modèle d'origine rend la couleur, pas la structure en tesselles. Les deux images générées partagent le même prompt (rosace bleue et blanche) et la même graine.}\label{fig:probleme}
+\end{figure}
+
+\subsection{Questions étudiées}
+\begin{tabularx}{\textwidth}{@{}>{\bfseries\color{ocre}\Large}c Y@{}}
+1 & \textbf{Réglage.} Quel rang et combien d'étapes faut-il pour apprendre le style ?\\
+2 & \textbf{Surapprentissage.} À partir de quand l'adaptation cesse-t-elle de généraliser ?\\
+3 & \textbf{Portée.} Que gagne-t-on sur des objets jamais vus, et que perd-on sur des sujets sans rapport ?
+\end{tabularx}
+
+\subsection{Démarche}
+Nous partons d'images libres, mesurons le modèle d'origine, puis entraînons et comparons plusieurs LoRA.
+\begin{figure}[H]\centering
+\begin{tikzpicture}[node distance=0.75cm,every node/.style={minimum height=2.35cm,text width=3.05cm}]
+\node[bloc] (a) {{\Large\color{bleu}\faImages}\\[4pt]\textbf{Données}\\[1pt]\footnotesize 50 photos libres et légendées};
+\node[bloc,right=of a] (b) {{\Large\color{bleu}\faRulerCombined}\\[4pt]\textbf{Référence}\\[1pt]\footnotesize modèle d'origine,\\\footnotesize 48 images};
+\node[appris,right=of b] (c) {{\Large\faSlidersH}\\[4pt]\textbf{LoRA}\\[1pt]\footnotesize 4 rangs,\\\footnotesize jusqu'à 2000 pas};
+\node[bloc,right=of c] (d) {{\Large\color{bleu}\faChartLine}\\[4pt]\textbf{Évaluation}\\[1pt]\footnotesize texte, domaine, copie, diversité, coût};
+\draw[fl] (a)--(b);\draw[fl] (b)--(c);\draw[fl] (c)--(d);
+\end{tikzpicture}
+\caption{Les quatre étapes du projet.}\label{fig:demarche}
+\end{figure}
+
+% ------------------------------------------------------------------ 2
+\clearpage
+\section{Cadre théorique}
+\subsection{Diffusion latente}
+Un modèle de diffusion~\cite{ddpm} apprend à inverser un bruitage progressif. À partir d'une donnée $z_0$, on obtient $z_t$ à l'instant $t$, et un réseau $\epsilon_\theta$ est entraîné à retrouver le bruit ajouté :
+\begin{align}
+z_t&=\sqrt{\bar\alpha_t}\,z_0+\sqrt{1-\bar\alpha_t}\,\epsilon,\qquad \epsilon\sim\mathcal N(0,I)\\
+\mathcal L&=\mathbb E_{z_0,\epsilon,t}\left[\lVert \epsilon-\epsilon_\theta(z_t,t,c)\rVert_2^2\right]\label{eq:perte}
+\end{align}
+Dans Stable Diffusion~\cite{ldm}, $z_0$ est le code latent d'une image compressée par un autoencodeur (VAE) et $c$ la représentation du texte par CLIP~\cite{clip}. Le \emph{classifier-free guidance}~\cite{cfg} renforce le respect du texte en combinant les prédictions avec et sans condition.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\node[bloc,text width=2.7cm] (p) at (0,2.7) {\footnotesize\emph{« a teapot\\\footnotesize\itshape decorated with\\\footnotesize\itshape moroccan zellige »}};
+\node[gele,text width=2.2cm] (clip) at (4.1,2.7) {\textbf{CLIP}\\[-1pt]\footnotesize encodeur de texte};
+\node[bloc,text width=2.7cm,minimum height=1.3cm] (z) at (0,0) {Bruit $z_T$};
+\node[gele,minimum width=5.2cm,minimum height=2.2cm] (u) at (6.4,0) {};
+\node[font=\small\bfseries,text=nuit] at (6.4,0.68) {U-Net $\epsilon_\theta$};
+\foreach \x in {4.75,5.85,6.95,8.05} \node[appris,font=\scriptsize\bfseries,inner sep=3.5pt] at (\x,-0.05) {LoRA};
+\node[font=\scriptsize,text=gris] at (6.4,-0.68) {dans chaque couche d'attention};
+\node[gele,text width=1.6cm,minimum height=1.3cm] (v) at (11.1,0) {\textbf{VAE}\\[-1pt]\footnotesize décodeur};
+\node[inner sep=0] (im) at (14.1,0) {\vig{2.5cm}{05_grille_transfert_22}};
+\draw[fl] (p)--(clip);\draw[fl] (clip.east)-|(6.4,1.1);\node[note,anchor=west] at (6.5,1.9) {condition $c$};
+\draw[fl] (z)--(u);\draw[fl] (u)--(v) node[note,midway,above] {$z_0$};\draw[fl] (v)--(im);
+\draw[fl] (8.4,-1.1) -- (8.4,-1.6) -- (4.4,-1.6) node[note,midway,below] {25 pas de débruitage} -- (4.4,-1.1);
+\fill[nuit!14,rounded corners=1pt] (9.6,2.85) rectangle (10,3.1);\node[anchor=west,note] at (10.1,2.97) {gelé};
+\fill[ocre,rounded corners=1pt] (11.6,2.85) rectangle (12,3.1);\node[anchor=west,note] at (12.1,2.97) {appris};
+\end{tikzpicture}
+\caption{Génération avec Stable Diffusion adapté : seules les corrections LoRA sont entraînées.}\label{fig:archi}
+\end{figure}
+
+\subsection{Le principe de LoRA}
+Pour une matrice de poids gelée $W\in\mathbb R^{m\times n}$, LoRA apprend une correction de rang $r\ll\min(m,n)$ :
+\begin{equation}W'=W+s\,BA,\qquad B\in\mathbb R^{m\times r},\ A\in\mathbb R^{r\times n}\label{eq:lora}\end{equation}
+
+\begin{minipage}[c]{0.56\textwidth}\centering
+\begin{tikzpicture}[scale=0.92]
+\fill[nuit!14,rounded corners=2pt] (0,0) rectangle (2.6,2.6);\node[nuit,align=center] at (1.3,1.3) {$W$\\\footnotesize gelée};
+\node[note] at (1.3,-0.3) {$n$};\node[note] at (-0.3,1.3) {$m$};
+\node[nuit] at (3.35,1.3) {$+\;s\;\cdot$};
+\fill[ocre,rounded corners=2pt] (4.1,0) rectangle (4.6,2.6);\node[white] at (4.35,1.3) {$B$};\node[note] at (4.35,-0.3) {$r$};
+\node[nuit] at (4.95,1.3) {$\times$};
+\fill[ocre,rounded corners=2pt] (5.3,1.05) rectangle (7.9,1.55);\node[white] at (6.6,1.3) {$A$};\node[note] at (6.6,0.75) {$n$};\node[note] at (8.15,1.3) {$r$};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.41\textwidth}
+\begin{itemize}
+\item Au départ $B=0$ : rien ne change.
+\item Le \textbf{rang} $r$ fixe la capacité, avec $r(m+n)$ paramètres au lieu de $mn$.
+\item L'\textbf{intensité} $s$ se règle à la génération. Avec $s=0$, on retrouve le modèle d'origine.
+\end{itemize}
+\end{minipage}
+
+\medskip
+D'autres approches, comme DreamBooth~\cite{dreambooth}, ajustent l'ensemble du réseau : elles demandent plus de mémoire et produisent un modèle complet par concept.
+
+% ------------------------------------------------------------------ 3
+\clearpage
+\section{Données}
+\subsection{Constitution du jeu}
+\begin{minipage}[c]{0.47\textwidth}
+Les images viennent de Wikimedia Commons, surtout de la catégorie \emph{Zellij in Morocco}. Le filtre automatique garde les JPEG d'au moins 900~pixels de petit côté, sous licence Creative Commons ou dans le domaine public.
+
+\medskip Le tri visuel écarte les personnes au premier plan, les filigranes, les reproductions de livres, les sépultures et les vues quasi identiques.
+\end{minipage}\hfill
+\begin{minipage}[c]{0.49\textwidth}\centering
+\begin{tikzpicture}[every node/.style={font=\small,text=white}]
+\fill[nuit!55] (0,3) rectangle (8,3.75);\node at (4,3.375) {\textbf{398} fichiers recensés};
+\fill[nuit!78] (0.9,2) rectangle (7.1,2.75);\node at (4,2.375) {\textbf{276} après filtre automatique};
+\fill[nuit] (2,1) rectangle (6,1.75);\node at (4,1.375) {\textbf{50} retenus à l'œil};
+\fill[ocre] (0.9,0) rectangle (4.5,0.75);\node at (2.7,0.375) {\textbf{42} entraînement};
+\fill[vert] (4.65,0) rectangle (7.1,0.75);\node at (5.875,0.375) {\textbf{8} test};
+\end{tikzpicture}
+\end{minipage}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\textwidth]{mosaique.jpg}
+\caption{Les 42 images d'entraînement. Photographies recadrées ; auteurs et licences en annexe.}\label{fig:train}
+\end{figure}
+
+\subsection{Légendes}
+Chaque image est recadrée en 512 × 512 et reçoit une légende en anglais, langue de l'encodeur de texte. L'expression commune \textcolor{ocre}{\textbf{moroccan zellige}} porte le style ; la suite décrit ce qui varie.
+
+\begin{figure}[H]\centering\small
+\begin{tabularx}{\textwidth}{@{}m{2.7cm}Y@{\hspace{12pt}}m{2.7cm}Y@{}}
+\vigm{2.7cm}{train_25}&\textcolor{ocre}{\textbf{moroccan zellige}}, wall fountain with a large arched rosette panel and a blue checkered basin&
+\vigm{2.7cm}{train_35}&\textcolor{ocre}{\textbf{moroccan zellige}}, blue and white wall around a wooden door with a horseshoe arch
+\end{tabularx}
+\caption{Deux images d'entraînement et leur légende.}\label{fig:legendes}
+\end{figure}
+
+\begin{vigilance}{Le test n'est pas totalement indépendant}
+Nous avons comparé chaque image de test à l'image d'entraînement la plus proche avec DINOv2~\cite{dino}. La similarité moyenne est de 0,815 et atteint 0,92 dans un cas : certaines photographies viennent des mêmes monuments. Le test mesure donc la généralisation à de nouvelles \emph{vues}, pas toujours à de nouveaux \emph{lieux}.
+\end{vigilance}
+
+% ------------------------------------------------------------------ 4
+\clearpage
+\section{Méthodologie}
+\subsection{Plan d'expérience}
+Une première LoRA de rang 8 valide la chaîne. Trois rangs sont ensuite entraînés une seule fois chacun, avec une sauvegarde à chaque palier. Les paliers d'un même rang partagent ainsi la même trajectoire, ce qui isole l'effet du nombre d'étapes.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}[x=0.0058cm]
+\foreach \p in {250,500,1000,2000} {\draw[trait,line width=0.6pt] (\p,-0.3)--(\p,2.5);\node[note] at (\p,2.75) {\p};}
+\node[note,anchor=east] at (-60,2.75) {pas};
+\foreach \y/\r/\c/\m in {2.1/8/ocre/500,1.4/4/rang4/2000,0.7/16/rang16/2000,0/64/rang64/2000} {
+  \node[anchor=east,font=\small\bfseries,text=nuit] at (-60,\y) {rang \r};\draw[\c,line width=3pt] (0,\y)--(\m,\y);}
+\fill[ocre] (500,2.1) circle (4.5pt);
+\foreach \y/\c in {1.4/rang4,0.7/rang16,0/rang64} \foreach \p in {250,500,1000,2000} \fill[\c] (\p,\y) circle (4.5pt);
+\node[note,anchor=west,align=left] at (2080,1.05) {13 LoRA\\sauvegardées};
+\end{tikzpicture}
+\caption{Entraînements réalisés. Chaque point est une LoRA évaluée.}\label{fig:plan}
+\end{figure}
+
+\subsection{Paramètres}
+\begin{table}[H]\centering\small
+\caption{Réglages communs aux expériences.}\label{tab:params}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{L{3.6cm}Y}
+\tete\tb{Élément}&\tb{Valeur}\\
+Couches adaptées&requêtes, clés, valeurs et sorties de toutes les attentions du U-Net\\
+Optimiseur&AdamW, taux $10^{-4}$, montée linéaire sur 50 pas, lots de 2\\
+Régularisation&miroir horizontal, 10\,\% de légendes vides, écrêtage du gradient à 1\\
+Génération&25 pas DPM-Solver++~\cite{dpm}, guidance 7,5, graines identiques pour tous les modèles\\
+Matériel&GPU NVIDIA L4 (Google Colab), mémoire plafonnée à 12 Go, précision fp16
+\end{tabularx}
+\end{table}
+
+\subsection{Évaluation}
+Chaque modèle génère quatre images pour douze prompts, répartis en trois familles : le \textbf{domaine} (rosace, fontaine, sol, porte), le \textbf{transfert} (zellige sur une théière, une guitare, dans une cuisine, derrière un chat) et le \textbf{contrôle} (voiture, montagne, fruits, phare).
+
+\begin{table}[H]\centering\small
+\caption{Mesures utilisées.}\label{tab:mesures}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{L{3.6cm}YL{4.4cm}}
+\tete\tb{Mesure}&\tb{Définition}&\tb{Lecture}\\
+Respect du texte&similarité CLIP entre image et prompt ($\times100$)&plus haut = mieux\\
+Proximité&similarité DINOv2 moyenne avec les 8 images de test&plus haut = mieux\\
+Copie&similarité DINOv2 à l'image d'entraînement la plus proche&trop haut = mémorisation\\
+Diversité&1 moins la similarité entre images d'un même prompt&trop bas = répétition\\
+Perte à bruits fixés&équation~\eqref{eq:perte}, sur l'entraînement et le test&écart = surapprentissage
+\end{tabularx}
+\end{table}
+
+\begin{cle}{Règle de sélection, fixée avant l'expérience}
+Retenir la meilleure proximité parmi les LoRA dont les scores CLIP de transfert et de contrôle ne perdent pas plus d'un point. La distance FID~\cite{fid} n'aurait pas de sens avec 8 images de référence.
+\end{cle}
+
+% ------------------------------------------------------------------ 5
+\clearpage
+\section{Résultats}
+\subsection{Coût}
+\begin{table}[H]\centering\small
+\caption{Coût selon le rang, mesuré sur un GPU L4.}\label{tab:cout}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{>{\bfseries}cYYYYYY}
+\tete\tb{Rang}&\tb{Paramètres}&\tb{Part du U-Net}&\tb{500 pas}&\tb{2000 pas}&\tb{Pic mémoire}&\tb{Fichier}\\
+4&0,80 M&0,09\,\%&96 s&382 s&4,3 Go&3,2 Mo\\
+16&3,19 M&0,37\,\%&95 s&382 s&4,6 Go&12,8 Mo\\
+64&12,75 M&1,48\,\%&97 s&390 s&4,8 Go&51,1 Mo
+\end{tabularx}
+\end{table}
+Multiplier le rang par 16 n'allonge l'entraînement que de 2\,\%, car l'essentiel du calcul se fait dans le U-Net gelé. Seule la taille du fichier croît en proportion. La génération par lots de quatre atteint 6,1~Go.
+
+\subsection{Surapprentissage}
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[courbes,title={Images d'entraînement},xlabel={pas},ylabel={variation de la perte (\%)},ymin=-6.8,ymax=0.5,xtick={0,500,1000,2000},legend pos=south west,xticklabel style={/pgf/number format/1000 sep={}}]
+\addplot[rang4,mark=*] table[x=pas,y=train4]{pertes.dat};\addlegendentry{rang 4}
+\addplot[rang16,mark=square*] table[x=pas,y=train16]{pertes.dat};\addlegendentry{rang 16}
+\addplot[rang64,mark=triangle*] table[x=pas,y=train64]{pertes.dat};\addlegendentry{rang 64}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[courbes,title={Images de test (échelle agrandie)},xlabel={pas},ymin=-1.02,ymax=0.08,xtick={0,500,1000,2000},xticklabel style={/pgf/number format/1000 sep={}}]
+\fill[vert,opacity=0.12] (axis cs:500,-1.02) rectangle (axis cs:1000,0.08);
+\node[font=\scriptsize\bfseries,text=vert,align=center] at (axis cs:750,-0.1) {zone utile};
+\addplot[rang4,mark=*] table[x=pas,y=test4]{pertes.dat};
+\addplot[rang16,mark=square*] table[x=pas,y=test16]{pertes.dat};
+\addplot[rang64,mark=triangle*] table[x=pas,y=test64]{pertes.dat};
+\end{axis}
+\end{tikzpicture}
+\caption{Variation de la perte par rapport au modèle d'origine, à bruits fixés. Les deux échelles verticales diffèrent.}\label{fig:pertes}
+\end{figure}
+Sur l'entraînement, la perte baisse sans arrêt, d'autant plus vite que le rang est grand. Sur le test, elle atteint son minimum entre 500 et 1000 pas, puis remonte. Le rang 64 est le meilleur à 500 pas ($-0{,}86\,\%$) et le moins bon à 2000 ($-0{,}30\,\%$) : plus de capacité accélère l'apprentissage, puis le surapprentissage.
+
+\begin{cle}{Réponse à la question 2}
+La généralisation cesse de progresser entre \textbf{500 et 1000 pas}, soit une à trois minutes d'entraînement.
+\end{cle}
+
+\clearpage
+\subsection{Comparaison des configurations}
+\begin{table}[H]\centering\small
+\caption{Évaluation complète. En gras, la configuration retenue. Plus la case est foncée, plus la valeur est haute dans sa colonne.}\label{tab:eval}
+\renewcommand{\arraystretch}{1.22}
+\begin{tabularx}{\textwidth}{>{\centering\arraybackslash}p{1.3cm}>{\centering\arraybackslash}p{1.3cm}*{6}{>{\centering\arraybackslash}X}}
+\tete\multicolumn{2}{c}{\tb{LoRA}}&\multicolumn{3}{c}{\tb{CLIP texte-image}}&\multicolumn{3}{c}{\tb{DINOv2}}\\
+\tete\tb{Rang}&\tb{Pas}&\tb{Domaine}&\tb{Transfert}&\tb{Contrôle}&\tb{Proximité}&\tb{Copie}&\tb{Diversité}\\
+\csname @@input\endcsname tableau_evaluation.tex
+\midrule
+\end{tabularx}
+\end{table}
+
+\begin{minipage}[t]{0.485\textwidth}
+\begin{itemize}
+\item \textbf{Transfert :} toutes les LoRA dépassent le modèle d'origine, jusqu'à 32,4.
+\item \textbf{Contrôle :} aucune dégradation mesurable, de 25,0 à 26,2.
+\end{itemize}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.485\textwidth}
+\begin{itemize}
+\item \textbf{Domaine :} pas de gain. CLIP reconnaît le sujet, mais semble peu sensible à la finesse des tesselles.
+\item \textbf{Diversité :} elle chute avec les étapes, jusqu'à 0,26.
+\end{itemize}
+\end{minipage}
+
+\begin{cle}{Configuration retenue : rang 64, 500 pas}
+Les treize LoRA respectent la contrainte ; celle-ci a la meilleure proximité (0,401 contre 0,325 pour le modèle d'origine). Le rang 16 à 500 pas est proche (0,387) pour un fichier quatre fois plus léger : c'est un bon compromis pratique.
+\end{cle}
+
+\begin{figure}[H]\centering
+\begin{tabular}{@{}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\vig{3.2cm}{05_grille_transfert_20}&\vig{3.2cm}{05_grille_transfert_21}&\vig{3.2cm}{05_grille_transfert_22}&\vig{3.2cm}{05_grille_transfert_23}&\vig{3.2cm}{05_grille_transfert_24}\\
+\small Origine&\small 250 pas&\small\bfseries\color{ocre}500 pas&\small 1000 pas&\small 2000 pas
+\end{tabular}
+\caption{Transfert au rang 64 : \emph{« a teapot decorated with moroccan zellige »}, à graine égale.}\label{fig:theiere}
+\end{figure}
+
+\clearpage
+\subsection{Analyse visuelle}
+\begin{figure}[H]\centering
+\newcommand{\lig}[1]{\raisebox{1.55cm}{\rotatebox{90}{\makebox[0pt]{\small\bfseries\color{nuit}rang #1}}}}
+\begin{tabular}{@{}c@{\hspace{5pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
+&\small Origine&\small 250 pas&\small 500 pas&\small 1000 pas&\small 2000 pas\\[2pt]
+\lig{4}&\vig{3.1cm}{05_grille_domaine_00}&\vig{3.1cm}{05_grille_domaine_01}&\vig{3.1cm}{05_grille_domaine_02}&\vig{3.1cm}{05_grille_domaine_03}&\vig{3.1cm}{05_grille_domaine_04}\\[2pt]
+\lig{16}&\vig{3.1cm}{05_grille_domaine_10}&\vig{3.1cm}{05_grille_domaine_11}&\vig{3.1cm}{05_grille_domaine_12}&\vig{3.1cm}{05_grille_domaine_13}&\vig{3.1cm}{05_grille_domaine_14}\\[2pt]
+\lig{64}&\vig{3.1cm}{05_grille_domaine_20}&\vig{3.1cm}{05_grille_domaine_21}&\vig{3.1cm}{05_grille_domaine_22}&\vig{3.1cm}{05_grille_domaine_23}&\vig{3.1cm}{05_grille_domaine_24}
+\end{tabular}
+\caption{\emph{« moroccan zellige, wall fountain with a horseshoe arch and a tiled basin »}, à graine égale.}\label{fig:grille}
+\end{figure}
+Le modèle d'origine ajoute des plantes et une vasque. Les LoRA produisent une fontaine murale à cadres emboîtés, proche des photographies. Au rang 64 et à 2000 pas, l'arc demandé disparaît et les murs se réduisent à une texture : le surapprentissage devient visible.
+
+\subsection{Mémorisation}
+\begin{figure}[H]\centering
+\newcommand{\sm}[1]{\small\color{gris}#1}
+\begin{tabular}{@{}r@{\hspace{6pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
+\raisebox{1.35cm}{\rotatebox{90}{\makebox[0pt]{\small\bfseries\color{ocre}Générée}}}&\vig{2.7cm}{05_memorisation_00}&\vig{2.7cm}{05_memorisation_01}&\vig{2.7cm}{05_memorisation_02}&\vig{2.7cm}{05_memorisation_04}&\vig{2.7cm}{05_memorisation_05}\\[2pt]
+\raisebox{1.35cm}{\rotatebox{90}{\makebox[0pt]{\small\bfseries\color{nuit}Voisine}}}&\vig{2.7cm}{05_memorisation_10}&\vig{2.7cm}{05_memorisation_11}&\vig{2.7cm}{05_memorisation_12}&\vig{2.7cm}{05_memorisation_14}&\vig{2.7cm}{05_memorisation_15}\\
+&\sm{0,87}&\sm{0,85}&\sm{0,82}&\sm{0,77}&\sm{0,77}
+\end{tabular}
+\caption{Cinq des six images générées les plus proches du jeu d'entraînement, leur voisine et leur similarité DINOv2.}\label{fig:memo}
+\end{figure}
+La similarité à la voisine la plus proche passe de 0,62 à 0,73 en moyenne, sous le niveau de vraies photographies de test (0,815). Les cas extrêmes partagent une composition, mais ni les couleurs ni le détail des motifs : nous n'observons pas de copie parmi ces images.
+
+\clearpage
+\subsection{Effet de l'intensité}
+L'intensité $s$ de l'équation~\eqref{eq:lora} agit comme un curseur, sans réentraînement.
+\begin{figure}[H]\centering
+\begin{tabular}{@{}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{\hspace{4pt}}c@{}}
+\small $s=0$&\small 0,25&\small 0,5&\small\bfseries\color{ocre}0,75&\small\bfseries\color{ocre}1&\small 1,25\\[2pt]
+\vig{2.65cm}{05_intensite_00}&\vig{2.65cm}{05_intensite_01}&\vig{2.65cm}{05_intensite_02}&\vig{2.65cm}{05_intensite_03}&\vig{2.65cm}{05_intensite_04}&\vig{2.65cm}{05_intensite_05}\\[2pt]
+\vig{2.65cm}{05_intensite_10}&\vig{2.65cm}{05_intensite_11}&\vig{2.65cm}{05_intensite_12}&\vig{2.65cm}{05_intensite_13}&\vig{2.65cm}{05_intensite_14}&\vig{2.65cm}{05_intensite_15}\\[2pt]
+\vig{2.65cm}{05_intensite_20}&\vig{2.65cm}{05_intensite_21}&\vig{2.65cm}{05_intensite_22}&\vig{2.65cm}{05_intensite_23}&\vig{2.65cm}{05_intensite_24}&\vig{2.65cm}{05_intensite_25}
+\end{tabular}
+\caption{Domaine, transfert et contrôle selon l'intensité (rang 64, 500 pas).}\label{fig:curseur}
+\end{figure}
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\begin{axis}[courbes,title={Respect du texte},xlabel={intensité $s$},ylabel={CLIP},ymin=24.5,ymax=34.8,xtick={0,0.25,0.5,0.75,1,1.25},legend style={at={(0.0,1.0)},anchor=north west},legend columns=3]
+\addplot[rang16,mark=*] table[x=intensite,y=clip_domaine,col sep=comma]{intensite.csv};\addlegendentry{domaine}
+\addplot[ocre,mark=square*] table[x=intensite,y=clip_transfert,col sep=comma]{intensite.csv};\addlegendentry{transfert}
+\addplot[vert,mark=triangle*] table[x=intensite,y=clip_controle,col sep=comma]{intensite.csv};\addlegendentry{contrôle}
+\end{axis}
+\end{tikzpicture}\hfill
+\begin{tikzpicture}
+\begin{axis}[courbes,title={Proximité aux images de test},xlabel={intensité $s$},ylabel={similarité DINOv2},ymin=0.3,ymax=0.44,xtick={0,0.25,0.5,0.75,1,1.25}]
+\addplot[rang64,mark=*] table[x=intensite,y=proximite_test,col sep=comma]{intensite.csv};
+\end{axis}
+\end{tikzpicture}
+\caption{Effet mesuré de l'intensité.}\label{fig:intensite}
+\end{figure}
+Le score de transfert monte de 28,8 à 32,1 et la proximité de 0,32 à 0,42, tandis que le contrôle reste stable. À 1,25, la composition de la rosace se défait.
+
+\begin{cle}{Réglage conseillé}
+Une intensité de \textbf{0,75 à 1} donne un style net sans défaire la composition. La démonstration interactive du projet permet de régler ce curseur et compare les deux images.
+\end{cle}
+
+% ------------------------------------------------------------------ 6
+\clearpage
+\section{Discussion}
+\subsection{Interprétation}
+Le nombre d'étapes apparaît comme le réglage le plus sensible. Trop court, le style est à peine appris ; trop long, la perte de test remonte et la diversité chute. Le rang agit sur la vitesse à laquelle ce basculement survient, pour un coût de calcul presque constant.
+
+Le gain se voit surtout sur le transfert. Cela suggère que la LoRA a associé l'expression \emph{moroccan zellige} à une texture applicable à d'autres objets, et pas seulement à des scènes apprises.
+
+\begin{figure}[H]\centering
+\begin{tikzpicture}
+\shade[left color=nuit!8,right color=nuit!8,middle color=vert!40] (0,0) rectangle (16,0.9);
+\node[font=\small\bfseries,text=nuit] at (2.4,0.45) {Sous-apprentissage};\node[font=\small\bfseries,text=nuit] at (8,0.45) {500 à 1000 pas};\node[font=\small\bfseries,text=nuit] at (13.6,0.45) {Surapprentissage};
+\node[note,text width=4.4cm] at (2.4,-0.65) {style à peine présent,\\diversité intacte};
+\node[note,text width=4.4cm] at (8,-0.65) {tesselles nettes,\\perte de test minimale};
+\node[note,text width=4.4cm] at (13.6,-0.65) {diversité réduite,\\prompt moins bien suivi};
+\draw[fl] (0,-1.4)--(16,-1.4);
+\node[note] at (8,-1.7) {nombre d'étapes (le basculement arrive plus tôt quand le rang est grand)};
+\end{tikzpicture}
+\caption{Lecture d'ensemble : l'effet du nombre d'étapes.}\label{fig:synthese}
+\end{figure}
+
+\subsection{Limites}
+\begin{table}[H]\centering\small
+\caption{Limites de l'étude et moyens de les lever.}\label{tab:limites}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{>{\bfseries}L{3cm}YY}
+\tete\tb{Limite}&\tb{Conséquence}&\tb{Amélioration possible}\\
+Petite évaluation&avec 8 images de test et 16 images par famille, les petits écarts ne sont pas concluants&élargir le test à des lieux distincts\\
+Une seule graine&la variabilité entre entraînements est inconnue&répéter chaque rang avec plusieurs graines\\
+Sélection sur le test&le score final est légèrement optimiste&ajouter un jeu de validation séparé\\
+Géométrie&symétries et étoiles souvent fausses de près, ce qu'aucune mesure ne quantifie&mesurer la symétrie des motifs
+\end{tabularx}
+\end{table}
+
+\subsection{Considérations éthiques}
+\begin{itemize}
+\item \textbf{Savoir-faire.} Le zellige est le métier d'artisans. Les images produites sont synthétiques et ne doivent servir ni de document patrimonial ni de plan de pose.
+\item \textbf{Droits.} Toutes les photographies sont libres et créditées individuellement.
+\item \textbf{Représentation.} Les monuments de Fès et de Marrakech sont surreprésentés.
+\item \textbf{Inscriptions.} Le modèle peut produire de fausses calligraphies, à ne pas employer dans un contexte religieux.
+\end{itemize}
+
+% ------------------------------------------------------------------ 7
+\clearpage
+\section{Conclusion}
+Avec 42 photographies et moins de deux minutes de calcul, une LoRA donne à Stable Diffusion un rendu du zellige nettement plus crédible, applicable à des objets jamais vus.
+
+\begin{table}[H]\centering\small
+\caption{Réponses aux trois questions de départ.}\label{tab:reponses}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{>{\bfseries}L{3.2cm}YL{5cm}}
+\tete\tb{Question}&\tb{Réponse}&\tb{Élément de preuve}\\
+1. Réglage&500 pas ; rang 64 pour la qualité, rang 16 pour un fichier quatre fois plus léger&proximité de 0,401 et 0,387, contre 0,325\\
+2. Surapprentissage&au-delà de 500 à 1000 pas, plus tôt quand le rang est grand&perte de test au rang 64 : $-0{,}86\,\%$ à 500 pas, $-0{,}30\,\%$ à 2000\\
+3. Portée&gain net sur les objets jamais vus, pas de perte mesurable sur les sujets sans rapport, diversité réduite&transfert +2,5 points, contrôle +0,4 point, diversité de 0,43 à 0,28
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]\centering
+\begin{tabular}{@{}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{\hspace{5pt}}c@{}}
+\vig{4cm}{05_memorisation_01}&\vig{4cm}{05_grille_domaine_22}&\vig{4cm}{05_memorisation_05}&\vig{4cm}{05_grille_transfert_22}
+\end{tabular}
+\caption{Quatre images produites par la LoRA retenue : porte, fontaine, rosace, théière.}\label{fig:final}
+\end{figure}
+
+\subsection*{Perspectives}
+\begin{itemize}
+\item Élargir le jeu de test à des lieux absents de l'entraînement.
+\item Répéter les entraînements avec plusieurs graines pour estimer la variabilité.
+\item Mesurer la symétrie des motifs, principal défaut visible de près.
+\end{itemize}
+
+\begin{cle}{Code et démonstration}
+Notebooks exécutés, résultats et application interactive : \textbf{\url{https://github.com/yasukeo/ia-visuelle}}
+\end{cle}
+
+% ------------------------------------------------------------------ Références
+\renewcommand{\refname}{Références}
+\begingroup\NoAutoSpacing
+\begin{thebibliography}{99}\addcontentsline{toc}{section}{Références}\markboth{Références}{}\setlength{\itemsep}{5pt}
+\bibitem{lora} E. J. Hu \emph{et al.} LoRA: Low-Rank Adaptation of Large Language Models. \emph{ICLR}, 2022.
+\bibitem{ddpm} J. Ho, A. Jain, P. Abbeel. Denoising Diffusion Probabilistic Models. \emph{NeurIPS}, 2020.
+\bibitem{ldm} R. Rombach \emph{et al.} High-Resolution Image Synthesis with Latent Diffusion Models. \emph{CVPR}, 2022.
+\bibitem{clip} A. Radford \emph{et al.} Learning Transferable Visual Models From Natural Language Supervision. \emph{ICML}, 2021.
+\bibitem{cfg} J. Ho, T. Salimans. Classifier-Free Diffusion Guidance. arXiv:2207.12598, 2022.
+\bibitem{dreambooth} N. Ruiz \emph{et al.} DreamBooth: Fine Tuning Text-to-Image Diffusion Models for Subject-Driven Generation. \emph{CVPR}, 2023.
+\bibitem{dino} M. Oquab \emph{et al.} DINOv2: Learning Robust Visual Features without Supervision. \emph{TMLR}, 2024.
+\bibitem{dpm} C. Lu \emph{et al.} DPM-Solver++: Fast Solver for Guided Sampling of Diffusion Probabilistic Models. arXiv:2211.01095, 2022.
+\bibitem{fid} M. Heusel \emph{et al.} GANs Trained by a Two Time-Scale Update Rule Converge to a Local Nash Equilibrium. \emph{NeurIPS}, 2017.
+\end{thebibliography}
+\endgroup
+
+% ------------------------------------------------------------------ Annexe
+\section*{Annexe : crédits des photographies}\addcontentsline{toc}{section}{Annexe : crédits des photographies}\markboth{Annexe}{}
+Photographies de Wikimedia Commons, recadrées et réduites à 512 × 512. Les numéros renvoient à l'ordre de la figure~\ref{fig:train}, de gauche à droite puis de haut en bas ; T désigne une image de test. Les pages sources et les liens vers les licences figurent dans \texttt{data/images.csv}.
+\begin{table}[H]\centering\footnotesize
+\renewcommand{\arraystretch}{1.08}
+\rowcolors{2}{ciel}{white}
+\begin{tabularx}{\textwidth}{YL{3.6cm}L{4.2cm}}
+\tete\tb{Auteur}&\tb{Licence}&\tb{Images}\\
+\csname @@input\endcsname credits.tex
+\end{tabularx}
+\end{table}
+\end{document}
