@@ -1,22 +1,29 @@
 "use client";
 import { motion, useScroll } from "motion/react";
 import { iris } from "./Iris";
+import { allerA, haut, sauterA } from "@/lib/defilement";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 const CH = [["mur", "Accueil"], ["probleme", "Avant, après"], ["donnees", "Les photos"], ["lora", "La méthode"], ["atelier", "L'atelier"], ["resultats", "Les résultats"], ["limites", "Les limites"], ["equipe", "L'équipe"]] as const;
 
 export default function Chapitres() {
-  const [ici, setIci] = useState(0), [scene, setScene] = useState(false), actuel = useRef(0), cible = useRef<number | null>(null);
+  const [ici, setIci] = useState(0), [scene, setScene] = useState(false), actuel = useRef(0), cible = useRef<number | null>(null), iris1 = useRef(false), oubli = useRef(0);
   const { scrollYProgress } = useScroll();
   const aller = useCallback((i: number) => {
     const n = Math.max(0, Math.min(CH.length - 1, i));
-    const poser = (k: number) => { actuel.current = k; setIci(k); document.getElementById(CH[k][0])?.scrollIntoView({ behavior: "instant" }); };
+    const poser = (k: number) => { actuel.current = k; setIci(k); sauterA(haut(CH[k][0])); };
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) { poser(n); return; }
-    // une transition est en cours : on retient seulement la nouvelle destination
-    if (cible.current !== null) { cible.current = n; return; }
-    if (n === actuel.current) { document.getElementById(CH[n][0])?.scrollIntoView({ behavior: "smooth" }); return; }
-    cible.current = n;
-    const jouer = () => { let vers = n; void iris(() => { vers = cible.current!; poser(vers); }).then(() => { const suite = cible.current!; if (suite !== vers) jouer(); else cible.current = null; }); };
+    if (iris1.current) { cible.current = n; return; }
+    // chapitre voisin : on traverse la page ; plus loin : on passe par la porte
+    if (Math.abs(n - actuel.current) <= 1) {
+      cible.current = n;
+      const y = haut(CH[n][0]), d = Math.abs(y - scrollY) / innerHeight;
+      allerA(y, Math.min(2.4, 1.25 + Math.max(0, d - 1) * 0.45));
+      clearTimeout(oubli.current); oubli.current = window.setTimeout(() => { cible.current = null; }, 700);
+      return;
+    }
+    cible.current = n; iris1.current = true;
+    const jouer = () => { let vers = n; void iris(() => { vers = cible.current!; poser(vers); }).then(() => { const suite = cible.current!; if (suite !== vers) jouer(); else { cible.current = null; iris1.current = false; } }); };
     jouer();
   }, []);
   useEffect(() => {
@@ -31,7 +38,7 @@ export default function Chapitres() {
       const s = e.key === "ArrowRight" || e.key === "PageDown" ? 1 : e.key === "ArrowLeft" || e.key === "PageUp" ? -1 : 0;
       if (s) { e.preventDefault(); aller((cible.current ?? actuel.current) + s); }
     };
-    const plein = () => { const p = !!document.fullscreenElement; setScene(p); document.documentElement.classList.toggle("presente", p); requestAnimationFrame(() => document.getElementById(CH[actuel.current][0])?.scrollIntoView()); };
+    const plein = () => { const p = !!document.fullscreenElement; setScene(p); document.documentElement.classList.toggle("presente", p); requestAnimationFrame(() => sauterA(haut(CH[actuel.current][0]))); };
     suivre();
     addEventListener("scroll", suivre, { passive: true }); addEventListener("keydown", clavier); document.addEventListener("fullscreenchange", plein);
     return () => { removeEventListener("scroll", suivre); removeEventListener("keydown", clavier); document.removeEventListener("fullscreenchange", plein); };

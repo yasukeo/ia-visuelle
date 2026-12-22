@@ -1,6 +1,8 @@
 "use client";
-import { useInView, useReducedMotion } from "motion/react";
+import { useReducedMotion } from "motion/react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import Grains from "./Grains";
+import { useVu } from "./Mouvement";
 
 const ETAPES = [
   { n: 398, nom: "Trouvées", texte: "Toutes les photos libres recensées sur Wikimedia Commons." },
@@ -10,7 +12,7 @@ const ETAPES = [
 ];
 
 export default function Tri() {
-  const ref = useRef<HTMLDivElement>(null), vu = useInView(ref, { once: true, amount: 0.45 }), calme = useReducedMotion();
+  const ref = useRef<HTMLDivElement>(null), vu = useVu(ref, 0.45), calme = useReducedMotion();
   const [e, setE] = useState(0), [main, setMain] = useState(false);
   // ordre d'élimination pseudo-aléatoire mais stable entre serveur et client
   const ordre = useMemo(() => {
@@ -26,9 +28,7 @@ export default function Tri() {
   return (
     <div className="tri" ref={ref}>
       <div className="grains" role="img" aria-label={`${ETAPES[e].n} photos : ${ETAPES[e].texte}`}>
-        {ordre.map((o, i) => (
-          <i key={i} className={o >= ETAPES[e].n ? "non" : e === 3 ? (o < 8 ? "test" : "train") : e === 2 ? "train" : ""} style={{ transitionDelay: `${(o % 40) * 14}ms` }} />
-        ))}
+        <Grains ordre={ordre} etape={e} gardees={ETAPES[e].n} calme={!!calme} />
       </div>
       <ol className="etapes">
         {ETAPES.map((s, i) => (

@@ -1,7 +1,8 @@
 "use client";
 import { motion } from "motion/react";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { chemin } from "@/lib/etoile";
+import { useVu } from "./Mouvement";
 import { evaluation, fr, pertes, rangs } from "@/lib/donnees";
 
 const L = 340, H = 250, G = 40, D = 12, HAUT = 14, BAS = 34, PAS = [0, 250, 500, 1000, 2000];
@@ -11,7 +12,7 @@ const grille = Array.from({ length: Math.floor(-bas / 2) + 1 }, (_, i) => -2 * i
 const trace = (pts: number[][]) => pts.map(([a, b], i) => `${i ? "L" : "M"}${X(a).toFixed(1)} ${Y(b).toFixed(1)}`).join("");
 
 export default function Courbes() {
-  const [vise, setVise] = useState<number | null>(null);
+  const [vise, setVise] = useState<number | null>(null), ref = useRef<HTMLDivElement>(null), vu = useVu(ref, 0.35);
   return (
     <figure className="courbes">
       <figcaption>
@@ -19,7 +20,7 @@ export default function Courbes() {
         <span className="cle"><i style={{ background: "#c47a00" }} />Photos d&apos;entraînement</span>
         <span className="cle"><i style={{ background: "#1f49c4" }} />Photos jamais vues</span>
       </figcaption>
-      <div className="trois">
+      <div className="trois" ref={ref}>
         {rangs.map((r) => {
           const s = pertes.filter((p) => p.rang === r), min = s.reduce((a, b) => (b.test < a.test ? b : a));
           const pt = vise === null ? null : s.find((p) => p.pas === vise)!;
@@ -34,10 +35,10 @@ export default function Courbes() {
                 {pt ? <line x1={X(pt.pas)} x2={X(pt.pas)} y1={HAUT} y2={H - BAS} className="viseur" /> : null}
                 {(["train", "test"] as const).map((k) => (
                   <motion.path key={k} d={trace(s.map((p) => [p.pas, p[k]]))} fill="none" stroke={k === "train" ? "#c47a00" : "#1f49c4"} strokeWidth={2.5} strokeLinejoin="round" strokeLinecap="round"
-                    initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} viewport={{ once: true, amount: 0.6 }} transition={{ duration: 1.6, ease: "easeInOut", delay: k === "test" ? 0.5 : 0 }} />
+                    initial={{ pathLength: 0 }} animate={{ pathLength: vu ? 1 : 0 }} transition={{ duration: 1.6, ease: "easeInOut", delay: k === "test" ? 0.5 : 0 }} />
                 ))}
                 <g transform={`translate(${X(min.pas).toFixed(1)} ${Y(min.test).toFixed(1)})`}>
-                  <motion.path d={chemin(0, 0, 9)} fill="#1f49c4" stroke="#fff" strokeWidth={2} strokeLinejoin="round" initial={{ scale: 0, rotate: -135 }} whileInView={{ scale: 1, rotate: 0 }} viewport={{ once: true }} transition={{ type: "spring", stiffness: 210, damping: 15, delay: 1.7 }} />
+                  <motion.path d={chemin(0, 0, 9)} fill="#1f49c4" stroke="#fff" strokeWidth={2} strokeLinejoin="round" initial={{ scale: 0, rotate: -135 }} animate={vu ? { scale: 1, rotate: 0 } : { scale: 0, rotate: -135 }} transition={{ type: "spring", stiffness: 210, damping: 15, delay: 1.7 }} />
                 </g>
                 <text x={X(min.pas)} y={Y(min.test) + 23} textAnchor="middle" className="note">meilleur point</text>
                 {pt ? <><circle cx={X(pt.pas)} cy={Y(pt.train)} r={4.5} fill="#c47a00" stroke="#fff" strokeWidth={2} /><circle cx={X(pt.pas)} cy={Y(pt.test)} r={4.5} fill="#1f49c4" stroke="#fff" strokeWidth={2} /></> : null}

@@ -1,13 +1,14 @@
 "use client";
-import { animate, motion, useInView, useMotionTemplate, useMotionValue, useReducedMotion, useTransform } from "motion/react";
+import { animate, motion, useMotionTemplate, useMotionValue, useReducedMotion, useTransform } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { duos } from "@/lib/donnees";
+import { useVu } from "./Mouvement";
 import Scene from "./Scene";
 
 export default function Comparateur() {
   const [n, setN] = useState(0);
   const boite = useRef<HTMLDivElement>(null), touche = useRef(false);
-  const vu = useInView(boite, { once: true, amount: 0.6 }), calme = useReducedMotion();
+  const vu = useVu(boite, 0.6), calme = useReducedMotion();
   const x = useMotionValue(50), [val, setVal] = useState(50);
   const clip = useMotionTemplate`inset(0 0 0 ${x}%)`, gauche = useMotionTemplate`${x}%`, tour = useTransform(x, [0, 100], [-180, 180]);
 

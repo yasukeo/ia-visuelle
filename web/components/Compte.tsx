@@ -1,12 +1,13 @@
 "use client";
-import { animate, useInView, useReducedMotion } from "motion/react";
+import { animate, useReducedMotion } from "motion/react";
 import { useEffect, useRef } from "react";
 import { fr } from "@/lib/donnees";
 import { SIGNATURE } from "@/lib/etoile";
+import { useVu } from "./Mouvement";
 
 /** Fait passer une mesure de sa valeur sans LoRA à sa valeur avec LoRA. */
 export default function Compte({ de, a, n }: { de: number; a: number; n: number }) {
-  const ref = useRef<HTMLSpanElement>(null), vu = useInView(ref, { once: true, amount: 1 }), calme = useReducedMotion();
+  const ref = useRef<HTMLSpanElement>(null), vu = useVu(ref, 1), calme = useReducedMotion();
   useEffect(() => {
     const el = ref.current!;
     if (calme) { el.textContent = fr(a, n); return; }

@@ -1,6 +1,6 @@
 # Site du projet
 
-Next.js, React, three.js (mur de l'accueil) et Motion (animations). Toutes les pages sont statiques.
+Next.js, React, three.js (mur de tesselles, présent du début à la fin), Motion (animations) et Lenis (défilement continu, réglé dans `components/Scenographie.tsx`). Toutes les pages sont statiques.
 
 ```bash
 npm install

@@ -5,10 +5,10 @@ import Comparateur from "@/components/Comparateur";
 import Courbes from "@/components/Courbes";
 import Hero from "@/components/Hero";
 import Loupe from "@/components/Loupe";
-import Mouvement, { Monte, Titre } from "@/components/Mouvement";
-import MurFini from "@/components/MurFini";
+import Mouvement, { Chapitre, Monte, Titre } from "@/components/Mouvement";
 import Photos from "@/components/Photos";
 import Rang from "@/components/Rang";
+import Scenographie from "@/components/Scenographie";
 import Tri from "@/components/Tri";
 import photos from "@/lib/photos.json";
 import { duos, duosRang, evaluation, fr } from "@/lib/donnees";
@@ -33,11 +33,13 @@ const limites = [
 export default function Page() {
   return (
     <Mouvement>
+      <Scenographie />
       <Chapitres />
+      <noscript><style>{".plan, .mot, .plan div { opacity: 1 !important; transform: none !important; }"}</style></noscript>
       <main>
         <Hero />
 
-        <section id="probleme" className="clair">
+        <Chapitre id="probleme" className="clair">
           <div className="cadre duo">
             <div>
               <Titre>Même phrase, même hasard. Une seule différence.</Titre>
@@ -48,26 +50,26 @@ export default function Page() {
             </div>
             <Comparateur />
           </div>
-        </section>
+        </Chapitre>
 
-        <section id="donnees" className="blanc">
+        <Chapitre id="donnees" className="clair">
           <div className="cadre">
             <Titre>398 photos trouvées, 50 gardées.</Titre>
             <Tri />
           </div>
           <Photos photos={photos} />
-        </section>
+        </Chapitre>
 
-        <section id="lora" className="clair">
+        <Chapitre id="lora" className="clair">
           <div className="cadre">
             <Titre>On ne réécrit pas le modèle. On lui ajoute une fine couche.</Titre>
             <Rang />
           </div>
-        </section>
+        </Chapitre>
 
         <Atelier />
 
-        <section id="resultats" className="blanc">
+        <Chapitre id="resultats" className="clair">
           <div className="cadre">
             <Titre>Au-delà de 1000 étapes, il récite.</Titre>
             <Monte>
@@ -92,9 +94,9 @@ export default function Page() {
               </table>
             </div>
           </div>
-        </section>
+        </Chapitre>
 
-        <section id="limites" className="clair">
+        <Chapitre id="limites" className="clair">
           <div className="cadre duo haut">
             <div>
               <Titre>Ce que nos chiffres ne disent pas.</Titre>
@@ -109,23 +111,20 @@ export default function Page() {
               {limites.map(([t, d]) => <Monte key={t}><dt>{t}</dt><dd>{d}</dd></Monte>)}
             </dl>
           </div>
-        </section>
+        </Chapitre>
       </main>
 
-      <footer id="equipe" className="cobalt">
-        <MurFini />
-        <div className="cadre">
+      <Chapitre id="equipe" className="hero cobalt" balise="footer">
+        <div className="hero-texte">
           <p className="noms"><span>Yasser Etebbai</span><span>Hatim Liq</span></p>
-          <div className="pied">
-            <p>Projet d&apos;IA générative visuelle, classe 5IASD3, EMSI.<br />Encadré par Mohammed El Hassouni.</p>
-            <nav aria-label="Ressources du projet">
-              <a href="/rapport.pdf">Lire le rapport</a>
-              <a href="https://github.com/yasukeo/ia-visuelle">Voir le code</a>
-              <a href="/credits">Crédits des photos</a>
-            </nav>
-          </div>
+          <p className="chapo">Projet d&apos;IA générative visuelle, classe 5IASD3, EMSI. Encadré par Mohammed El Hassouni.</p>
+          <nav className="actions" aria-label="Ressources du projet">
+            <a className="bouton plein" href="https://github.com/yasukeo/ia-visuelle">Voir le code</a>
+            <a className="bouton" href="/rapport.pdf">Lire le rapport</a>
+          </nav>
+          <p className="indice"><a href="/credits">Crédits des photos</a></p>
         </div>
-      </footer>
+      </Chapitre>
     </Mouvement>
   );
 }

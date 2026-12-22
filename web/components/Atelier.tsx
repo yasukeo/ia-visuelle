@@ -1,10 +1,9 @@
 "use client";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "motion/react";
+import { motion, useInView, useReducedMotion } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { evaluation, fr, intensites, mesuresIntensite, pas, rangs, sujets, type Mesures, type Sujet } from "@/lib/donnees";
-import { CREUX, sommets } from "@/lib/etoile";
-import { Titre } from "./Mouvement";
+import { Chapitre, Titre } from "./Mouvement";
 import Scene, { charger } from "./Scene";
 
 const EnDirect = dynamic(() => import("./EnDirect"), { ssr: false });
@@ -40,16 +39,8 @@ export default function Atelier() {
   const [is, setIs] = useState(0), [mode, setMode] = useState<Mode>("entrainement");
   const [rang, setRang] = useState(64), [k, setK] = useState(2), [origine, setOrigine] = useState(false), [joue, setJoue] = useState(false);
   const [direct, setDirect] = useState<string | null>(null);
-  const boite = useRef<HTMLElement>(null), proche = useInView(boite, { once: true, margin: "600px" });
+  const boite = useRef<HTMLDivElement>(null), proche = useInView(boite, { once: true, margin: "600px" });
   const s = sujets[is], calme = useReducedMotion();
-  // l'atelier s'ouvre par une étoile qui grandit avec le défilement
-  const { scrollYProgress } = useScroll({ target: boite, offset: ["start end", "start start"] });
-  const clipPath = useTransform(scrollYProgress, (p) => {
-    const el = boite.current;
-    if (!el || calme || p >= 0.985) return "none";
-    const w = el.offsetWidth, h = el.offsetHeight, cy = innerHeight * 0.42, R = Math.hypot(w / 2, Math.max(cy, h - cy)) / CREUX;
-    return `polygon(${sommets(w / 2, cy, R * Math.pow(Math.max(0, (p - 0.1) / 0.875), 2.1), (1 - p) * 1.1).map(([x, y]) => `${x.toFixed(1)}px ${y.toFixed(1)}px`).join(",")})`;
-  });
   const pencher = (e: React.PointerEvent<HTMLDivElement>) => {
     if (calme || e.pointerType !== "mouse") return;
     const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, st = e.currentTarget.style;
@@ -78,8 +69,8 @@ export default function Atelier() {
   const dire = (i: number) => (mode === "intensite" ? fr(crans[i], 2) : String(crans[i]));
 
   return (
-    <motion.section id="atelier" className="nuit" ref={boite} style={{ clipPath }}>
-      <div className="cadre">
+    <Chapitre id="atelier" className="nuit">
+      <div className="cadre" ref={boite}>
         <Titre>L&apos;atelier</Titre>
         <div className="etabli">
           <div className="vue" onPointerMove={pencher} onPointerLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}>
@@ -133,6 +124,6 @@ export default function Atelier() {
         </div>
         {direct ? <EnDirect adresse={direct} /> : null}
       </div>
-    </motion.section>
+    </Chapitre>
   );
 }

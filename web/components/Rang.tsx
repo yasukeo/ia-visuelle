@@ -2,11 +2,14 @@
 import { motion } from "motion/react";
 import { useState } from "react";
 import { fr } from "@/lib/donnees";
+import motif from "@/lib/motif.json";
 
 const COTE = 640; // une couche d'attention de 640 × 640 poids
 const RANGS = [
   { r: 4, params: 0.8, mo: 3.2 }, { r: 8, params: 1.59, mo: 6.4 }, { r: 16, params: 3.19, mo: 12.8 }, { r: 64, params: 12.75, mo: 51.1 },
 ];
+const TEINTES: Record<string, [string, string]> = { petale: ["#f3f7f5", "#e6eeeb"], pointe: ["#1f49c4", "#3fb8b4"], centre: ["#e5a024", "#0e8f6e"], eclat: ["#0c1633", "#0c1633"], croix: ["#0e8f6e", "#e5a024"] };
+const U = 62; // une maille = 149,7 unités, deux mailles couvrent la couche
 const ressort = { type: "spring", stiffness: 170, damping: 24 } as const;
 
 export default function Rang() {
@@ -16,12 +19,18 @@ export default function Rang() {
     <div className="rang">
       <figure>
         <svg viewBox="0 0 720 340" role="img" aria-label={`Une couche de 640 par 640 poids, figée, plus le produit de deux matrices fines de rang ${r}`}>
-          <defs><pattern id="gel" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="13.5" height="13.5" rx="1" fill="#c9d6ee" /></pattern></defs>
+          <defs><pattern id="gel" width="15" height="15" patternUnits="userSpaceOnUse"><rect width="13.5" height="13.5" rx="1" fill="#c9d6ee" /></pattern>
+            {[0, 1].map((c) => (
+              <g key={c} id={`maille${c}`}>
+                {motif.tesselles.map((t, k) => <polygon key={k} fill={TEINTES[t.t][c]} stroke="#1437a6" strokeWidth={1.6} points={t.p.map(([x, y]) => `${((t.c[0] + x) * U).toFixed(1)},${((t.c[1] + y) * U).toFixed(1)}`).join(" ")} />)}
+              </g>
+            ))}
+          </defs>
           <rect x="0" y="20" width="300" height="300" rx="10" fill="url(#gel)" />
           <text x="150" y="182" className="lettre" textAnchor="middle">W</text>
           <motion.text x="340" y="180" className="signe" textAnchor="middle" initial={false} animate={{ opacity: branche ? 0 : 1 }}>+</motion.text>
           <clipPath id="couche"><rect x="0" y="20" width="300" height="300" rx="10" /></clipPath>
-          {/* une fois branchée, la LoRA pose son style sur la couche ; #maille0 et #maille1 sont définies dans MurFini */}
+          {/* une fois branchée, la LoRA pose son style sur la couche */}
           <g clipPath="url(#couche)" className={`mailles ${branche ? "pose" : ""}`}>
             {Array.from({ length: 9 }, (_, k) => [k % 3, Math.floor(k / 3)]).map(([i, j]) => <g key={`${i}${j}`} transform={`translate(${i * 149.7 + 0.3} ${20 + j * 149.7 + 0.3})`}><use href={`#maille${(i + j) % 2}`} style={{ transitionDelay: branche ? `${200 + (i + j) * 75}ms` : "0ms" }} /></g>)}
           </g>
