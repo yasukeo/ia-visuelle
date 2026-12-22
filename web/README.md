@@ -2,6 +2,8 @@
 
 Next.js, React, three.js (mur de tesselles, présent du début à la fin), Motion (animations) et Lenis (défilement continu, réglé dans `components/Scenographie.tsx`). Toutes les pages sont statiques.
 
+La naissance de l'image et les changements de l'atelier sont dessinés par `lib/mosaique3d.ts` (une tesselle = un morceau de l'image). Le son, éteint par défaut, est synthétisé dans `lib/son.ts` : aucun fichier audio.
+
 ```bash
 npm install
 npm run dev        # http://localhost:3000

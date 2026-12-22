@@ -5,11 +5,14 @@ export const defil: { lenis: Lenis | null; guide: boolean } = { lenis: null, gui
 
 const doux = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-export function allerA(y: number, duree = 1.5) {
+/** Le film de la naissance se déroule à vitesse presque constante. */
+export const film = (t: number) => 0.5 - Math.cos(Math.PI * t) / 2;
+
+export function allerA(y: number, duree = 1.5, courbe = doux) {
   const l = defil.lenis;
   if (!l) { scrollTo({ top: y, behavior: "instant" }); return; }
   defil.guide = true;
-  l.scrollTo(y, { duration: duree, easing: doux, force: true, onComplete: () => { defil.guide = false; } });
+  l.scrollTo(y, { duration: duree, easing: courbe, force: true, onComplete: () => { defil.guide = false; } });
 }
 export function sauterA(y: number) {
   if (defil.lenis) defil.lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo({ top: y, behavior: "instant" });

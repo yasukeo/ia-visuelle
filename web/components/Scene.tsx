@@ -1,5 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
+import { charger } from "@/lib/images";
+import { annoncer, mosaique } from "@/lib/mosaique";
 
 const FRAG = `precision mediump float; varying vec2 v; uniform sampler2D a,b; uniform float t; uniform vec2 o;
 float h(vec2 p){return fract(sin(dot(p,vec2(41.3,289.1)))*43758.5);}
@@ -13,17 +15,6 @@ void main(){ const float N=9.; vec2 g=v*N, c=floor(g), f=abs(fract(g)-.5);
   gl_FragColor=vec4(mix(A,B,m).rgb+bord*.55,1.); }`;
 
 type Moteur = { montrer: (src: string, doux: boolean) => void; fin: () => void };
-
-const cache = new Map<string, Promise<HTMLImageElement>>();
-export function charger(src: string) {
-  let p = cache.get(src);
-  if (!p) {
-    p = new Promise((ok, non) => { const i = new Image(); i.crossOrigin = "anonymous"; i.onload = () => ok(i); i.onerror = non; i.src = src; });
-    cache.set(src, p);
-    p.catch(() => cache.delete(src));
-  }
-  return p;
-}
 
 function moteur(cv: HTMLCanvasElement, rapide: () => boolean): Moteur | null {
   const gl = cv.getContext("webgl", { preserveDrawingBuffer: true });
@@ -67,8 +58,8 @@ function moteur(cv: HTMLCanvasElement, rapide: () => boolean): Moteur | null {
   };
 }
 
-/** Image dont le changement se propage par étoiles à huit branches. */
-export default function Scene({ src, alt, doux = true }: { src: string; alt: string; doux?: boolean }) {
+/** Image de l'atelier. La mosaïque anime ses changements ; sans elle, ils se propagent par étoiles à huit branches. */
+export default function Scene({ src, alt, doux = true, enMosaique = false }: { src: string; alt: string; doux?: boolean; enMosaique?: boolean }) {
   const cv = useRef<HTMLCanvasElement>(null), m = useRef<Moteur | null>(null);
   const [repli, setRepli] = useState(false);
   useEffect(() => {
@@ -76,7 +67,7 @@ export default function Scene({ src, alt, doux = true }: { src: string; alt: str
     if (!m.current) setRepli(true);
     return () => m.current?.fin();
   }, []);
-  useEffect(() => { m.current?.montrer(src, doux); }, [src, doux]);
+  useEffect(() => { if (enMosaique) annoncer(src, doux); m.current?.montrer(src, doux && !(enMosaique && mosaique.moteur)); }, [src, doux, enMosaique]);
   // eslint-disable-next-line @next/next/no-img-element
   return repli ? <img className="scene" src={src} alt={alt} /> : <canvas ref={cv} className="scene" width={768} height={768} role="img" aria-label={alt} />;
 }

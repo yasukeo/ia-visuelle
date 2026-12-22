@@ -8,10 +8,10 @@ import { CREUX, sommets } from "@/lib/etoile";
 const MurZellige = dynamic(() => import("./MurZellige"), { ssr: false });
 
 /** La page n'a qu'un seul fond. Il change de couleur à l'entrée de ces chapitres. */
-const TEINTES = [["probleme", "#f5f8f7"], ["atelier", "#0c1633"], ["resultats", "#f5f8f7"], ["equipe", "#1437a6"]] as const;
+const TEINTES = [["probleme", "#f5f8f7"], ["naissance", "#0c1633"], ["resultats", "#f5f8f7"], ["equipe", "#1437a6"]] as const;
 const DEPART = "#1437a6";
 const PLACE = "place";
-const CHAPITRES = ["mur", "probleme", "donnees", "lora", "atelier", "resultats", "limites", "equipe"];
+const CHAPITRES = ["mur", "probleme", "donnees", "lora", "naissance", "atelier", "resultats", "limites", "equipe"];
 
 export default function Scenographie() {
   const fond = useRef<HTMLDivElement>(null);
@@ -46,7 +46,7 @@ export default function Scenographie() {
     addEventListener("scroll", peindre, { passive: true }); addEventListener("resize", peindre);
     if (calme) return () => { removeEventListener("scroll", peindre); removeEventListener("resize", peindre); };
 
-    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95, anchors: { duration: 1.6 } });
+    const lenis = new Lenis({ lerp: 0.085, wheelMultiplier: 0.95 });
     defil.lenis = lenis;
     let id = 0, sens = 1, calmeDepuis = 0, doigt = false, dernier = scrollY, repos = scrollY;
     // après un rechargement, on revient au même endroit du même chapitre, jamais entre deux

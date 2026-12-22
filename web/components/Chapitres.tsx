@@ -1,13 +1,14 @@
 "use client";
 import { motion, useScroll } from "motion/react";
 import { iris } from "./Iris";
-import { allerA, haut, sauterA } from "@/lib/defilement";
+import { allerA, defil, film, haut, sauterA } from "@/lib/defilement";
+import { basculerSon } from "@/lib/son";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-const CH = [["mur", "Accueil"], ["probleme", "Avant, après"], ["donnees", "Les photos"], ["lora", "La méthode"], ["atelier", "L'atelier"], ["resultats", "Les résultats"], ["limites", "Les limites"], ["equipe", "L'équipe"]] as const;
+const CH = [["mur", "Accueil"], ["probleme", "Avant, après"], ["donnees", "Les photos"], ["lora", "La méthode"], ["naissance", "La naissance"], ["atelier", "L'atelier"], ["resultats", "Les résultats"], ["limites", "Les limites"], ["equipe", "L'équipe"]] as const;
 
 export default function Chapitres() {
-  const [ici, setIci] = useState(0), [scene, setScene] = useState(false), actuel = useRef(0), cible = useRef<number | null>(null), iris1 = useRef(false), oubli = useRef(0);
+  const [ici, setIci] = useState(0), [scene, setScene] = useState(false), actuel = useRef(0), cible = useRef<number | null>(null), iris1 = useRef(false), oubli = useRef(0), enFilm = useRef(false), [bruit, setBruit] = useState(false);
   const { scrollYProgress } = useScroll();
   const aller = useCallback((i: number) => {
     const n = Math.max(0, Math.min(CH.length - 1, i));
@@ -16,9 +17,11 @@ export default function Chapitres() {
     if (iris1.current) { cible.current = n; return; }
     // chapitre voisin : on traverse la page ; plus loin : on passe par la porte
     if (Math.abs(n - actuel.current) <= 1) {
+      const presse = defil.guide && enFilm.current; enFilm.current = CH[n][0] === "atelier" && CH[actuel.current][0] === "naissance";
       cible.current = n;
       const y = haut(CH[n][0]), d = Math.abs(y - scrollY) / innerHeight;
-      allerA(y, Math.min(2.4, 1.25 + Math.max(0, d - 1) * 0.45));
+      // la naissance se regarde ; une seconde pression abrège
+      if (enFilm.current && !presse) allerA(y, Math.max(1.4, d * 1.9), film); else allerA(y, presse ? 1.1 : Math.min(2.4, 1.25 + Math.max(0, d - 1) * 0.45));
       clearTimeout(oubli.current); oubli.current = window.setTimeout(() => { cible.current = null; }, 700);
       return;
     }
@@ -39,20 +42,32 @@ export default function Chapitres() {
       if (s) { e.preventDefault(); aller((cible.current ?? actuel.current) + s); }
     };
     const plein = () => { const p = !!document.fullscreenElement; setScene(p); document.documentElement.classList.toggle("presente", p); requestAnimationFrame(() => sauterA(haut(CH[actuel.current][0]))); };
+    // liens internes de la page (« Essayer l'atelier »)
+    const lien = (e: MouseEvent) => {
+      const a = (e.target as Element).closest?.<HTMLAnchorElement>('main a[href^="#"], footer a[href^="#"]'), i = a ? CH.findIndex(([id]) => `#${id}` === a.getAttribute("href")) : -1;
+      if (i < 0 || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      e.preventDefault(); aller(i);
+    };
+    document.addEventListener("click", lien);
     suivre();
     addEventListener("scroll", suivre, { passive: true }); addEventListener("keydown", clavier); document.addEventListener("fullscreenchange", plein);
-    return () => { removeEventListener("scroll", suivre); removeEventListener("keydown", clavier); document.removeEventListener("fullscreenchange", plein); };
+    return () => { document.removeEventListener("click", lien); removeEventListener("scroll", suivre); removeEventListener("keydown", clavier); document.removeEventListener("fullscreenchange", plein); };
   }, [aller]);
-  const sombre = ici === 0 || ici === 4 || ici === 7;
+  const sombre = ici === 0 || ici === 4 || ici === 5 || ici === 8;
   return (
     <>
       <motion.div className="fil" style={{ scaleX: scrollYProgress }} aria-hidden="true" />
       <nav className={`rail ${sombre ? "sombre" : ""}`} aria-label="Chapitres">
         {CH.map(([id, nom], i) => <a key={id} href={`#${id}`} aria-current={i === ici ? "true" : undefined} onClick={(e) => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); history.replaceState(null, "", `#${id}`); aller(i); }}><i className="khatam" /><span>{nom}</span></a>)}
       </nav>
+      <div className="outils">
+      <button className={`sonner ${sombre ? "sombre" : ""}`} aria-pressed={bruit} title="Son des tesselles" onClick={() => void basculerSon().then(setBruit)}>
+        <span>Son</span><i /><i /><i />
+      </button>
       <button className={`presenter ${sombre ? "sombre" : ""}`} onClick={() => (scene ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())} title="Flèches gauche et droite pour changer de chapitre">
         {scene ? "Quitter" : "Présenter"}
       </button>
+      </div>
     </>
   );
 }

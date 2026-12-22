@@ -6,6 +6,7 @@ import Courbes from "@/components/Courbes";
 import Hero from "@/components/Hero";
 import Loupe from "@/components/Loupe";
 import Mouvement, { Chapitre, Monte, Titre } from "@/components/Mouvement";
+import Naissance from "@/components/Naissance";
 import Photos from "@/components/Photos";
 import Rang from "@/components/Rang";
 import Scenographie from "@/components/Scenographie";
@@ -66,6 +67,8 @@ export default function Page() {
             <Rang />
           </div>
         </Chapitre>
+
+        <Naissance />
 
         <Atelier />
 

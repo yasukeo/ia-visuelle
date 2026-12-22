@@ -1,10 +1,11 @@
 "use client";
-import { motion, useInView, useReducedMotion } from "motion/react";
+import { motion, useInView } from "motion/react";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { evaluation, fr, intensites, mesuresIntensite, pas, rangs, sujets, type Mesures, type Sujet } from "@/lib/donnees";
 import { Chapitre, Titre } from "./Mouvement";
-import Scene, { charger } from "./Scene";
+import { charger } from "@/lib/images";
+import Scene from "./Scene";
 
 const EnDirect = dynamic(() => import("./EnDirect"), { ssr: false });
 type Mode = "entrainement" | "intensite" | "debruitage";
@@ -40,13 +41,7 @@ export default function Atelier() {
   const [rang, setRang] = useState(64), [k, setK] = useState(2), [origine, setOrigine] = useState(false), [joue, setJoue] = useState(false);
   const [direct, setDirect] = useState<string | null>(null);
   const boite = useRef<HTMLDivElement>(null), proche = useInView(boite, { once: true, margin: "600px" });
-  const s = sujets[is], calme = useReducedMotion();
-  const pencher = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (calme || e.pointerType !== "mouse") return;
-    const b = e.currentTarget.getBoundingClientRect(), x = (e.clientX - b.left) / b.width, y = (e.clientY - b.top) / b.height, st = e.currentTarget.style;
-    st.setProperty("--ry", `${(x - 0.5) * 9}deg`); st.setProperty("--rx", `${(0.5 - y) * 9}deg`); st.setProperty("--gx", `${x * 100}%`); st.setProperty("--gy", `${y * 100}%`);
-  };
-
+  const s = sujets[is];
   const crans = mode === "entrainement" ? [0, ...pas] : mode === "intensite" ? intensites : s.debruitage!.map((_, i) => i);
   const image = (i: number) => (mode === "entrainement" ? s.grille![i === 0 ? "base" : `${rang}_${pas[i - 1]}`] : mode === "intensite" ? s.intensite![i] : s.debruitage![i]);
   const m: Mesures = mode === "entrainement" ? (k === 0 ? evaluation.base : evaluation[`${rang}_${pas[k - 1]}`]) : mode === "intensite" ? mesuresIntensite[k] : evaluation["64_500"];
@@ -73,8 +68,8 @@ export default function Atelier() {
       <div className="cadre" ref={boite}>
         <Titre>L&apos;atelier</Titre>
         <div className="etabli">
-          <div className="vue" onPointerMove={pencher} onPointerLeave={(e) => { e.currentTarget.style.setProperty("--rx", "0deg"); e.currentTarget.style.setProperty("--ry", "0deg"); }}>
-            <Scene src={src} doux={mode !== "debruitage"} alt={`${s.nom}, ${origine ? "sans LoRA" : `${unite.toLowerCase()} : ${dire(k)}${mode === "entrainement" ? `, rang ${rang}` : ""}`}`} />
+          <div className="vue">
+            <Scene enMosaique src={src} doux={mode !== "debruitage"} alt={`${s.nom}, ${origine ? "sans LoRA" : `${unite.toLowerCase()} : ${dire(k)}${mode === "entrainement" ? `, rang ${rang}` : ""}`}`} />
             <p className="prompt" lang="en">{s.prompt}</p>
           </div>
           <div className="reglages">

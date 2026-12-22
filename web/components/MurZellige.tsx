@@ -5,6 +5,8 @@ import {
 } from "three";
 import { borne, lisse } from "@/lib/defilement";
 import motif from "@/lib/motif.json";
+import { creerMosaique } from "@/lib/mosaique3d";
+import { pluie, poser } from "@/lib/son";
 
 const ECHELLE = 0.5; // taille d'une maille dans la scène
 const EPAISSEUR = 0.085;
@@ -154,14 +156,15 @@ export default function MurZellige() {
   useEffect(() => {
     const el = boite.current!;
     let rendu: WebGLRenderer;
-    try { rendu = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { return; }
+    try { rendu = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" }); } catch { document.documentElement.classList.add("sans-mosaique"); return; }
     const calme = matchMedia("(prefers-reduced-motion: reduce)").matches;
     rendu.setPixelRatio(Math.min(devicePixelRatio, 1.75));
     el.appendChild(rendu.domElement);
     const scene = new Scene(), cam = new PerspectiveCamera(FOV, 1, 0.1, 60);
     const uniforms = { uPose: { value: calme ? 1 : 0 }, uTemps: { value: 0 }, uForce: { value: 0 }, uPaysage: { value: 1 }, uVoyage: { value: 0 }, uDefile: { value: 0 }, uFini: { value: 0 }, uRonde: { value: 0 }, uDemi: { value: new Vector2(6, 3.4) }, uOndes: { value: [new Vector3(0, 0, -1), new Vector3(0, 0, -1), new Vector3(0, 0, -1)] }, uSouris: { value: new Vector2(3, 0) } };
     const mat = new ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms, side: DoubleSide });
-    let mur: Mesh | null = null, ratio = 0;
+    let mur: Mesh | null = null, ratio = 0, tesselles = 0, posees = 0;
+    const mosaique = calme ? null : creerMosaique(rendu, innerWidth < 760);
 
     const dessiner = () => rendu.render(scene, cam);
     const tailler = () => {
@@ -176,7 +179,7 @@ export default function MurZellige() {
         uniforms.uDemi.value.set((H * ratio) / 2, H / 2);
         if (mur) { mur.geometry.dispose(); scene.remove(mur); }
         const { g, n } = construire(H * ratio * 1.12, H * 1.2);
-        el.dataset.tesselles = String(n);
+        el.dataset.tesselles = String(n); tesselles = n;
         mur = new Mesh(g, mat); mur.frustumCulled = false; scene.add(mur);
       }
       dessiner();
@@ -191,7 +194,7 @@ export default function MurZellige() {
       force = Math.abs(ptr.y) <= 1 ? 1 : 0; cible.copy(ptr);
     };
     let tour = 0, saluee = false, achevee = false;
-    const onde = (x: number, y: number) => { uniforms.uOndes.value[tour++ % 3].set(x, y, 0); };
+    const onde = (x: number, y: number) => { uniforms.uOndes.value[tour++ % 3].set(x, y, 0); pluie(34, 1.5, 0.17, x / 7); };
     const toucher = (e: PointerEvent) => {
       if (calme || !(e.target as Element).closest?.("#mur, #equipe") || (e.target as Element).closest("a, button")) return;
       const r = el.getBoundingClientRect();
@@ -222,6 +225,7 @@ export default function MurZellige() {
       const entree = Math.min(1, (ms - debut - 250) / 3400);
       if (!achevee && fin > 0.995) { achevee = true; if (uniforms.uPaysage.value) onde(3.1, 0.2); else onde(0, 2.6); } else if (fin < 0.3) achevee = false;
       uniforms.uPose.value = Math.max(0, entree) * Math.max(1 - lisse(0.04, 0.95, part), lisse(0.1, 1, fin));
+      if (uniforms.uPose.value > posees) poser((uniforms.uPose.value - posees) * tesselles); posees = uniforms.uPose.value;
       uniforms.uVoyage.value = Math.min(lisse(0.1, 0.9, part), 1 - lisse(0.12, 0.72, fin));
       // entre deux chapitres de même couleur, les voyageuses se rassemblent en étoile puis repartent
       let ronde = 0;
@@ -239,6 +243,7 @@ export default function MurZellige() {
         if (ray.ray.intersectPlane(sol, pt)) uniforms.uSouris.value.lerp(new Vector2(pt.x, pt.y), Math.min(1, k * 2.4));
       }
       dessiner();
+      mosaique?.dessiner(dt);
     };
     const lancer = () => { cancelAnimationFrame(id); if (!calme && !document.hidden) { avant = performance.now(); id = requestAnimationFrame(boucle); } };
 
@@ -253,7 +258,7 @@ export default function MurZellige() {
       removeEventListener("scroll", montrer);
       document.removeEventListener("visibilitychange", lancer);
       removeEventListener("pointermove", bouger); removeEventListener("pointerdown", toucher); document.documentElement.removeEventListener("pointerleave", partir);
-      mur?.geometry.dispose(); mat.dispose(); rendu.dispose(); rendu.domElement.remove();
+      mosaique?.detruire(); mur?.geometry.dispose(); mat.dispose(); rendu.dispose(); rendu.domElement.remove();
     };
   }, []);
   return <div ref={boite} className="mur" aria-hidden="true" />;
