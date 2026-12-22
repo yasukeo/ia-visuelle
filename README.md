@@ -26,7 +26,7 @@ On spécialise **Stable Diffusion v1.5** sur le **zellige marocain** avec 42 pho
 
 ![Perte sur les images d'entraînement et de test](results/04_pertes.png)
 
-Analyse complète : [rapport](report/Rapport_LoRA_Zellige_LaTeX.pdf). Présentation interactive : **[lora-zellige.vercel.app](https://lora-zellige.vercel.app)**.
+Analyse complète : [rapport](report/Rapport_LoRA_Zellige_LaTeX.pdf). Présentation interactive : **[lora-zellige.vercel.app](https://lora-zellige.vercel.app)**. Soutenance : [PowerPoint](report/Soutenance_LoRA_Zellige.pptx) et [PDF](report/Soutenance_LoRA_Zellige.pdf).
 
 ## Lancer
 
