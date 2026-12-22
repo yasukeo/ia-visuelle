@@ -26,7 +26,7 @@ On spécialise **Stable Diffusion v1.5** sur le **zellige marocain** avec 42 pho
 
 ![Perte sur les images d'entraînement et de test](results/04_pertes.png)
 
-Analyse complète : [rapport](report/Rapport_LoRA_Zellige_Etebbai_Liq.pdf).
+Analyse complète : [rapport](report/Rapport_LoRA_Zellige_LaTeX.pdf). Présentation interactive : **[lora-zellige.vercel.app](https://lora-zellige.vercel.app)**.
 
 ## Lancer
 
@@ -41,11 +41,15 @@ python -m demo.app               # démonstration
 python tests/test_rapide.py      # vérifie toute la chaîne sur CPU avec des modèles miniatures
 ```
 
+## Site de présentation
+
+`web/` contient un site Next.js : mur de zellige animé, comparaison avant/après, atelier pour explorer les réglages, courbes. Les flèches gauche et droite passent d'un chapitre à l'autre et le bouton « Présenter » passe en plein écran. Voir [web/README.md](web/README.md).
+
 ## Organisation
 
 | Dossier | Contenu |
 |---|---|
-| `notebooks/` | 01 données · 02 baseline · 03 première LoRA · 04 rangs et étapes · 05 évaluation · 06 démo |
+| `notebooks/` | 01 données · 02 baseline · 03 première LoRA · 04 rangs et étapes · 05 évaluation · 06 démo · 07 images du site |
 | `src/` | code réutilisable : données, entraînement, génération, mesures, figures |
 | `configs/` | paramètres des expériences et prompts d'évaluation |
 | `data/` | script de téléchargement, `images.csv` (auteur, licence, légende), fiche des données |
@@ -53,6 +57,7 @@ python tests/test_rapide.py      # vérifie toute la chaîne sur CPU avec des mo
 | `demo/` | application Gradio avant/après |
 | `docs/` | licences, fiche du modèle, réflexion éthique |
 | `report/` | rapport final |
+| `web/` | site de présentation et de démonstration |
 
 Les poids (`loras/`) et les images ne sont pas versionnés : les notebooks 03 et 04 recréent les poids en 21 minutes environ sur un GPU L4.
 

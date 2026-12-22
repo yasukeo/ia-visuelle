@@ -1,0 +1,145 @@
+{
+ "sujets": [
+  {
+   "id": "transfert0",
+   "nom": "Théière",
+   "famille": "transfert",
+   "prompt": "a teapot decorated with moroccan zellige",
+   "grille": {
+    "base": "/galerie/transfert0_base.webp",
+    "4_250": "/galerie/transfert0_r4_s250.webp",
+    "4_500": "/galerie/transfert0_r4_s500.webp",
+    "4_1000": "/galerie/transfert0_r4_s1000.webp",
+    "4_2000": "/galerie/transfert0_r4_s2000.webp",
+    "16_250": "/galerie/transfert0_r16_s250.webp",
+    "16_500": "/galerie/transfert0_r16_s500.webp",
+    "16_1000": "/galerie/transfert0_r16_s1000.webp",
+    "16_2000": "/galerie/transfert0_r16_s2000.webp",
+    "64_250": "/galerie/transfert0_r64_s250.webp",
+    "64_500": "/galerie/transfert0_r64_s500.webp",
+    "64_1000": "/galerie/transfert0_r64_s1000.webp",
+    "64_2000": "/galerie/transfert0_r64_s2000.webp"
+   },
+   "intensite": [
+    "/galerie/transfert0_i0.webp",
+    "/galerie/transfert0_i1.webp",
+    "/galerie/transfert0_i2.webp",
+    "/galerie/transfert0_i3.webp",
+    "/galerie/transfert0_i4.webp",
+    "/galerie/transfert0_i5.webp"
+   ],
+   "debruitage": null
+  },
+  {
+   "id": "domaine1",
+   "nom": "Fontaine",
+   "famille": "domaine",
+   "prompt": "moroccan zellige, wall fountain with a horseshoe arch and a tiled basin",
+   "grille": {
+    "base": "/galerie/domaine1_base.webp",
+    "4_250": "/galerie/domaine1_r4_s250.webp",
+    "4_500": "/galerie/domaine1_r4_s500.webp",
+    "4_1000": "/galerie/domaine1_r4_s1000.webp",
+    "4_2000": "/galerie/domaine1_r4_s2000.webp",
+    "16_250": "/galerie/domaine1_r16_s250.webp",
+    "16_500": "/galerie/domaine1_r16_s500.webp",
+    "16_1000": "/galerie/domaine1_r16_s1000.webp",
+    "16_2000": "/galerie/domaine1_r16_s2000.webp",
+    "64_250": "/galerie/domaine1_r64_s250.webp",
+    "64_500": "/galerie/domaine1_r64_s500.webp",
+    "64_1000": "/galerie/domaine1_r64_s1000.webp",
+    "64_2000": "/galerie/domaine1_r64_s2000.webp"
+   },
+   "intensite": null,
+   "debruitage": null
+  },
+  {
+   "id": "domaine0",
+   "nom": "Rosace",
+   "famille": "domaine",
+   "prompt": "moroccan zellige, close-up of a large blue and white rosette",
+   "grille": null,
+   "intensite": [
+    "/galerie/domaine0_i0.webp",
+    "/galerie/domaine0_i1.webp",
+    "/galerie/domaine0_i2.webp",
+    "/galerie/domaine0_i3.webp",
+    "/galerie/domaine0_i4.webp",
+    "/galerie/domaine0_i5.webp"
+   ],
+   "debruitage": null
+  },
+  {
+   "id": "controle0",
+   "nom": "Voiture",
+   "famille": "controle",
+   "prompt": "a red sports car on a road",
+   "grille": {
+    "base": "/galerie/controle0_base.webp",
+    "4_250": "/galerie/controle0_r4_s250.webp",
+    "4_500": "/galerie/controle0_r4_s500.webp",
+    "4_1000": "/galerie/controle0_r4_s1000.webp",
+    "4_2000": "/galerie/controle0_r4_s2000.webp",
+    "16_250": "/galerie/controle0_r16_s250.webp",
+    "16_500": "/galerie/controle0_r16_s500.webp",
+    "16_1000": "/galerie/controle0_r16_s1000.webp",
+    "16_2000": "/galerie/controle0_r16_s2000.webp",
+    "64_250": "/galerie/controle0_r64_s250.webp",
+    "64_500": "/galerie/controle0_r64_s500.webp",
+    "64_1000": "/galerie/controle0_r64_s1000.webp",
+    "64_2000": "/galerie/controle0_r64_s2000.webp"
+   },
+   "intensite": [
+    "/galerie/controle0_i0.webp",
+    "/galerie/controle0_i1.webp",
+    "/galerie/controle0_i2.webp",
+    "/galerie/controle0_i3.webp",
+    "/galerie/controle0_i4.webp",
+    "/galerie/controle0_i5.webp"
+   ],
+   "debruitage": null
+  }
+ ],
+ "duos": [
+  {
+   "nom": "Rosace",
+   "avant": "/galerie/duo_rosace_a.webp",
+   "apres": "/galerie/duo_rosace_b.webp"
+  },
+  {
+   "nom": "Fontaine",
+   "avant": "/galerie/duo_fontaine_a.webp",
+   "apres": "/galerie/duo_fontaine_b.webp"
+  },
+  {
+   "nom": "Théière",
+   "avant": "/galerie/duo_theiere_a.webp",
+   "apres": "/galerie/duo_theiere_b.webp"
+  },
+  {
+   "nom": "Guitare",
+   "avant": "/galerie/duo_guitare_a.webp",
+   "apres": "/galerie/duo_guitare_b.webp"
+  }
+ ],
+ "duosRang": 8,
+ "rangs": [
+  4,
+  16,
+  64
+ ],
+ "pas": [
+  250,
+  500,
+  1000,
+  2000
+ ],
+ "intensites": [
+  0.0,
+  0.25,
+  0.5,
+  0.75,
+  1.0,
+  1.25
+ ]
+}
