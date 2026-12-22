@@ -1,0 +1,19 @@
+{
+  "modele_base": "stable-diffusion-v1-5/stable-diffusion-v1-5",
+  "modele_clip": "openai/clip-vit-large-patch14",
+  "modele_dino": "facebook/dinov2-small",
+  "resolution": 512,
+  "graine": 0,
+  "vram_max_go": 12,
+  "entrainement": {
+    "batch": 2,
+    "lr": 1e-4,
+    "warmup": 50,
+    "abandon_legende": 0.1,
+    "miroir": true
+  },
+  "premiere_lora": {"rang": 8, "paliers": [500]},
+  "grille": {"rangs": [4, 16, 64], "paliers": [250, 500, 1000, 2000]},
+  "generation": {"pas": 25, "guidance": 7.5, "images_par_prompt": 4},
+  "intensites": [0.0, 0.25, 0.5, 0.75, 1.0, 1.25]
+}

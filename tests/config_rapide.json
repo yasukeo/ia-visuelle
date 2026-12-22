@@ -1,0 +1,10 @@
+{
+  "modele_base": "hf-internal-testing/tiny-stable-diffusion-torch",
+  "modele_clip": "hf-internal-testing/tiny-random-CLIPModel",
+  "modele_dino": "hf-internal-testing/tiny-random-Dinov2Model",
+  "resolution": 64,
+  "premiere_lora": {"rang": 2, "paliers": [6]},
+  "grille": {"rangs": [2, 4, 8], "paliers": [2, 4]},
+  "generation": {"pas": 2, "guidance": 7.5, "images_par_prompt": 2},
+  "intensites": [0.0, 0.5, 1.0]
+}
