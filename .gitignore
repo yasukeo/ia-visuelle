@@ -1,0 +1,7 @@
+data/brut/
+data/zellige/
+loras/
+__pycache__/
+.ipynb_checkpoints/
+*.safetensors
+*.zip
